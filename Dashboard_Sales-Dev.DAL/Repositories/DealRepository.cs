@@ -21,6 +21,8 @@ public class DealRepository : RepositoryBase, IDealRepository
     d.createdAt,
     s.name AS statusName,
     d.waitingOn,
+    d.unfeasibleNote,
+    d.alternativeProposal,
     c.companyName,
     c.firstName AS clientFirstName,
     c.lastName AS clientLastName,
@@ -73,6 +75,8 @@ INNER JOIN status s ON d.status_id = s.id";
             StatusId = reader.GetInt32("status_id"),
             StatusName = reader.GetString("statusName"),
             WaitingOn = reader.IsDBNull(reader.GetOrdinal("waitingOn")) ? null : reader.GetString("waitingOn"),
+            UnfeasibleNote = reader.IsDBNull(reader.GetOrdinal("unfeasibleNote")) ? null : reader.GetString("unfeasibleNote"),
+            AlternativeProposal = reader.IsDBNull(reader.GetOrdinal("alternativeProposal")) ? null : reader.GetString("alternativeProposal"),
             Probability = reader.GetInt32("probability"),
             Title = reader.GetString("title"),
             EstimatedDate = reader.GetDateTime("estimatedDate"),
@@ -372,6 +376,20 @@ WHERE dsm.scope_id = @itemId AND dsm.module_id = @moduleId AND ds.deal_id = @dea
 
         using MySqlCommand command = new MySqlCommand("UPDATE deal SET waitingOn = @waitingOn, updatedAt = @updatedAt WHERE id = @dealId;", connection);
         command.Parameters.AddWithValue("@waitingOn", waitingOn ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@updatedAt", DateTime.Now);
+        command.Parameters.AddWithValue("@dealId", dealId);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task UpdateFeasibilityAsync(int dealId, string? note, string? proposal)
+    {
+        using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+
+        using MySqlCommand command = new MySqlCommand("UPDATE deal SET unfeasibleNote = @note, alternativeProposal = @proposal, updatedAt = @updatedAt WHERE id = @dealId;", connection);
+        command.Parameters.AddWithValue("@note", note ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@proposal", proposal ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@updatedAt", DateTime.Now);
         command.Parameters.AddWithValue("@dealId", dealId);
 

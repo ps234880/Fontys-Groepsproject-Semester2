@@ -111,6 +111,34 @@ public class DetailModel : PageModel
         return RedirectToPage(new { id });
     }
 
+    [BindProperty]
+    public string? UnfeasibleNote { get; set; }
+
+    [BindProperty]
+    public string? AlternativeProposal { get; set; }
+
+    public string? FeasibilityError { get; private set; }
+
+    public bool IsTeamMember => Deal.EmployeeId == User.GetEmployeeId() || TeamMembers.Any(member => member.Id == User.GetEmployeeId());
+
+    public Task<IActionResult> OnPostAcceptAsync(int id)
+    {
+        return RunAsync(id, deal => _dealService.AcceptAsync(deal, User.GetEmployeeId()),
+            error => FeasibilityError = error, allowed: () => IsDevelopment, log: "accepted the deal for evaluation");
+    }
+
+    public Task<IActionResult> OnPostFlagUnfeasibleAsync(int id)
+    {
+        return RunAsync(id, _ => _dealService.FlagUnfeasibleAsync(id, UnfeasibleNote, AlternativeProposal),
+            error => FeasibilityError = error, allowed: () => IsDevelopment, log: "marked the deal as not feasible");
+    }
+
+    public Task<IActionResult> OnPostClearUnfeasibleAsync(int id)
+    {
+        return RunAsync(id, _ => _dealService.ClearUnfeasibleAsync(id),
+            error => FeasibilityError = error, allowed: () => IsDevelopment, log: "removed the not feasible mark");
+    }
+
     public Task<IActionResult> OnPostEditDetailsAsync(int id)
     {
         return RunAsync(id, deal => _dealService.UpdateDetailsAsync(deal, EditTitle, EditEstimatedDate, EditOwnerId),

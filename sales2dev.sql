@@ -63,6 +63,8 @@ create table deal
     employee_id   int          not null,
     status_id     int          not null,
     waitingOn     varchar(20)  null,
+    unfeasibleNote      varchar(1000) null,
+    alternativeProposal varchar(1000) null,
     probability   int          not null default 0,
     title         varchar(255) not null,
     estimatedDate datetime     not null,

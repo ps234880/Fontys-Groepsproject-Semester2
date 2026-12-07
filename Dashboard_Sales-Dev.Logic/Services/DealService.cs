@@ -315,6 +315,41 @@ public class DealService
         await _dealRepository.UpdateWaitingOnAsync(dealId, waitingOn);
     }
 
+    public const int MaxFeasibilityLength = 1000;
+
+    public async Task FlagUnfeasibleAsync(int dealId, string? note, string? proposal)
+    {
+        string cleanNote = (note ?? string.Empty).Trim();
+        string? cleanProposal = string.IsNullOrWhiteSpace(proposal) ? null : proposal.Trim();
+
+        if (cleanNote.Length == 0)
+        {
+            throw new ArgumentException("Explain why the deal is not feasible.");
+        }
+
+        if (cleanNote.Length > MaxFeasibilityLength || (cleanProposal?.Length ?? 0) > MaxFeasibilityLength)
+        {
+            throw new ArgumentException($"The note and the proposal can be at most {MaxFeasibilityLength} characters.");
+        }
+
+        await _dealRepository.UpdateFeasibilityAsync(dealId, cleanNote, cleanProposal);
+    }
+
+    public Task ClearUnfeasibleAsync(int dealId)
+    {
+        return _dealRepository.UpdateFeasibilityAsync(dealId, null, null);
+    }
+
+    public async Task AcceptAsync(Deal deal, int employeeId)
+    {
+        if (employeeId != deal.EmployeeId && !GetTeamMembers(deal.Id).Any(member => member.Id == employeeId))
+        {
+            await _dealRepository.AddTeamMemberAsync(deal.Id, employeeId);
+        }
+
+        await _dealRepository.UpdateWaitingOnAsync(deal.Id, EmployeeService.DevelopmentRole);
+    }
+
     public List<Deal> Filter(List<Deal> deals, DealFilter filter, int currentEmployeeId)
     {
         IEnumerable<Deal> result = deals;

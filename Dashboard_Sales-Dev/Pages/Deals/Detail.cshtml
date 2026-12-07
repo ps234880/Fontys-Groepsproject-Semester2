@@ -18,6 +18,10 @@
 }<a class="btn n" asp-page="/Deals/Index">Back to deals</a></div></div></div>
 
 <div class="content pad">
+@if (Model.Deal.IsUnfeasible)
+{
+  <div class="banner stop" role="status" style="margin-bottom:16px"><strong>Marked as not feasible by Development.</strong> @Model.Deal.UnfeasibleNote@if (!string.IsNullOrWhiteSpace(Model.Deal.AlternativeProposal)){<br /><strong>Alternative proposal:</strong> @Model.Deal.AlternativeProposal}</div>
+}
 @if (Model.IsFinal)
 {
   <div class="banner note" role="status" style="margin-bottom:16px">This deal is @Model.Deal.StatusName and final. The details, goals and scope can no longer be changed. Change the stage back to In progress to reopen it.</div>
@@ -444,6 +448,40 @@
   </div></div>
 
 </div><div>
+  @if (Model.IsDevelopment)
+  {
+    <div class="card"><div class="h"><h2>Feasibility</h2></div><div class="b">
+      @if (Model.FeasibilityError != null)
+      {
+        <div class="banner stop" role="alert">@Model.FeasibilityError</div>
+      }
+      @if (!Model.IsTeamMember)
+      {
+        <form method="post" asp-page-handler="Accept" asp-route-id="@Model.Deal.Id" class="inline-form" style="margin-bottom:12px">
+          <button type="submit" class="btn">Accept this deal for evaluation</button>
+        </form>
+      }
+      else
+      {
+        <p class="sm dim" style="margin-bottom:12px">You are part of the team of this deal.</p>
+      }
+      @if (Model.Deal.IsUnfeasible)
+      {
+        <form method="post" asp-page-handler="ClearUnfeasible" asp-route-id="@Model.Deal.Id" class="inline-form"><button type="submit" class="btn n">Remove the not feasible mark</button></form>
+      }
+      else
+      {
+        <details><summary class="lnk sm">Flag as not feasible</summary>
+          <form method="post" asp-page-handler="FlagUnfeasible" asp-route-id="@Model.Deal.Id" style="margin-top:8px">
+            <div class="fld"><label asp-for="UnfeasibleNote">Why is it not feasible?</label><textarea asp-for="UnfeasibleNote" class="ta" maxlength="1000"></textarea></div>
+            <div class="fld"><label asp-for="AlternativeProposal">Alternative proposal (optional)</label><textarea asp-for="AlternativeProposal" class="ta" maxlength="1000"></textarea></div>
+            <button type="submit" class="btn n">Save</button>
+          </form>
+        </details>
+      }
+    </div></div>
+  }
+
   <div class="card"><div class="h"><h2>Stage</h2></div><div class="b">
     <form method="post" asp-page-handler="Status" asp-route-id="@Model.Deal.Id" style="display:flex;gap:8px;align-items:center">
       <select asp-for="StatusId" asp-items="Model.Statuses" class="in" style="max-width:240px"></select>
