@@ -20,7 +20,10 @@ public class DealRepository : RepositoryBase, IDealRepository
     d.estimatedDate,
     d.createdAt,
     s.name AS statusName,
-    w.name AS waitingRoleName,
+    d.waitingOn,
+    d.useCases,
+    d.unfeasibleNote,
+    d.alternativeProposal,
     c.companyName,
     c.firstName AS clientFirstName,
     c.lastName AS clientLastName,
@@ -31,8 +34,7 @@ public class DealRepository : RepositoryBase, IDealRepository
 FROM deal d
 INNER JOIN client c ON d.client_id = c.id
 INNER JOIN employee e ON d.employee_id = e.id
-INNER JOIN status s ON d.status_id = s.id
-LEFT JOIN role w ON d.waiting_role_id = w.id";
+INNER JOIN status s ON d.status_id = s.id";
 
     public List<Deal> GetAll()
     {
@@ -73,7 +75,10 @@ LEFT JOIN role w ON d.waiting_role_id = w.id";
             EmployeeId = reader.GetInt32("employee_id"),
             StatusId = reader.GetInt32("status_id"),
             StatusName = reader.GetString("statusName"),
-            WaitingOnRole = reader.IsDBNull(reader.GetOrdinal("waitingRoleName")) ? null : reader.GetString("waitingRoleName"),
+            WaitingOn = reader.IsDBNull(reader.GetOrdinal("waitingOn")) ? null : reader.GetString("waitingOn"),
+            UseCases = reader.IsDBNull(reader.GetOrdinal("useCases")) ? null : reader.GetString("useCases"),
+            UnfeasibleNote = reader.IsDBNull(reader.GetOrdinal("unfeasibleNote")) ? null : reader.GetString("unfeasibleNote"),
+            AlternativeProposal = reader.IsDBNull(reader.GetOrdinal("alternativeProposal")) ? null : reader.GetString("alternativeProposal"),
             Probability = reader.GetInt32("probability"),
             Title = reader.GetString("title"),
             EstimatedDate = reader.GetDateTime("estimatedDate"),
@@ -94,14 +99,15 @@ LEFT JOIN role w ON d.waiting_role_id = w.id";
 
         DateTime now = DateTime.Now;
 
-        await using MySqlCommand dealCommand = new MySqlCommand(@"INSERT INTO deal (client_id, employee_id, status_id, probability, title, estimatedDate, createdAt)
-VALUES (@clientId, @employeeId, @statusId, @probability, @title, @estimatedDate, @createdAt);
+        await using MySqlCommand dealCommand = new MySqlCommand(@"INSERT INTO deal (client_id, employee_id, status_id, probability, title, useCases, estimatedDate, createdAt)
+VALUES (@clientId, @employeeId, @statusId, @probability, @title, @useCases, @estimatedDate, @createdAt);
 SELECT LAST_INSERT_ID();", connection, transaction);
         dealCommand.Parameters.AddWithValue("@clientId", deal.ClientId);
         dealCommand.Parameters.AddWithValue("@employeeId", deal.EmployeeId);
         dealCommand.Parameters.AddWithValue("@statusId", deal.StatusId);
         dealCommand.Parameters.AddWithValue("@probability", deal.Probability);
         dealCommand.Parameters.AddWithValue("@title", deal.Title);
+        dealCommand.Parameters.AddWithValue("@useCases", deal.UseCases ?? (object)DBNull.Value);
         dealCommand.Parameters.AddWithValue("@estimatedDate", deal.EstimatedDate);
         dealCommand.Parameters.AddWithValue("@createdAt", now);
 
@@ -118,9 +124,11 @@ SELECT LAST_INSERT_ID();", connection, transaction);
 
         foreach (DealScopeItem item in scopeItems)
         {
-            await using MySqlCommand scopeCommand = new MySqlCommand("INSERT INTO deal_scope (deal_id, description, inScope, createdAt) VALUES (@dealId, @description, @inScope, @createdAt);", connection, transaction);
+            await using MySqlCommand scopeCommand = new MySqlCommand("INSERT INTO deal_scope (deal_id, description, clientWords, priority, inScope, createdAt) VALUES (@dealId, @description, @clientWords, @priority, @inScope, @createdAt);", connection, transaction);
             scopeCommand.Parameters.AddWithValue("@dealId", dealId);
             scopeCommand.Parameters.AddWithValue("@description", item.Description);
+            scopeCommand.Parameters.AddWithValue("@clientWords", item.ClientWords ?? (object)DBNull.Value);
+            scopeCommand.Parameters.AddWithValue("@priority", item.Priority);
             scopeCommand.Parameters.AddWithValue("@inScope", item.InScope);
             scopeCommand.Parameters.AddWithValue("@createdAt", now);
             await scopeCommand.ExecuteNonQueryAsync();
@@ -187,20 +195,54 @@ SELECT LAST_INSERT_ID();", connection, transaction);
         using MySqlConnection connection = CreateConnection();
         connection.Open();
 
-        using MySqlCommand command = new MySqlCommand("SELECT id, deal_id, description, inScope, effortLevel FROM deal_scope WHERE deal_id = @dealId ORDER BY inScope DESC, id;", connection);
-        command.Parameters.AddWithValue("@dealId", dealId);
-        using MySqlDataReader reader = command.ExecuteReader();
-
-        while (reader.Read())
+        using (MySqlCommand command = new MySqlCommand(@"SELECT id, deal_id, description, clientWords, priority, inScope, effortLevel
+FROM deal_scope
+WHERE deal_id = @dealId
+ORDER BY inScope DESC, FIELD(priority, 'High', 'Medium', 'Low'), id;", connection))
         {
-            items.Add(new DealScopeItem
+            command.Parameters.AddWithValue("@dealId", dealId);
+            using MySqlDataReader reader = command.ExecuteReader();
+
+            while (reader.Read())
             {
-                Id = reader.GetInt32("id"),
-                DealId = reader.GetInt32("deal_id"),
-                Description = reader.GetString("description"),
-                InScope = reader.GetBoolean("inScope"),
-                EffortLevel = reader.IsDBNull(reader.GetOrdinal("effortLevel")) ? null : reader.GetString("effortLevel")
-            });
+                items.Add(new DealScopeItem
+                {
+                    Id = reader.GetInt32("id"),
+                    DealId = reader.GetInt32("deal_id"),
+                    Description = reader.GetString("description"),
+                    ClientWords = reader.IsDBNull(reader.GetOrdinal("clientWords")) ? null : reader.GetString("clientWords"),
+                    Priority = reader.GetString("priority"),
+                    InScope = reader.GetBoolean("inScope"),
+                    EffortLevel = reader.IsDBNull(reader.GetOrdinal("effortLevel")) ? null : reader.GetString("effortLevel")
+                });
+            }
+        }
+
+        using (MySqlCommand command = new MySqlCommand(@"SELECT dsm.scope_id, m.id, m.name, m.description, m.productionTimeInWeeks, m.createdAt
+FROM deal_scope_module dsm
+INNER JOIN deal_scope ds ON dsm.scope_id = ds.id
+INNER JOIN module m ON dsm.module_id = m.id
+WHERE ds.deal_id = @dealId
+ORDER BY m.name;", connection))
+        {
+            command.Parameters.AddWithValue("@dealId", dealId);
+            using MySqlDataReader reader = command.ExecuteReader();
+            Dictionary<int, DealScopeItem> byId = items.ToDictionary(item => item.Id);
+
+            while (reader.Read())
+            {
+                if (byId.TryGetValue(reader.GetInt32("scope_id"), out DealScopeItem? item))
+                {
+                    item.Modules.Add(new Module
+                    {
+                        Id = reader.GetInt32("id"),
+                        Name = reader.GetString("name"),
+                        Description = reader.IsDBNull(reader.GetOrdinal("description")) ? string.Empty : reader.GetString("description"),
+                        ProductionTimeInWeeks = reader.GetInt32("productionTimeInWeeks"),
+                        CreatedAt = reader.GetDateTime("createdAt")
+                    });
+                }
+            }
         }
 
         return items;
@@ -232,15 +274,17 @@ SELECT LAST_INSERT_ID();", connection, transaction);
         await command.ExecuteNonQueryAsync();
     }
 
-    public async Task AddScopeItemAsync(int dealId, string description, bool inScope)
+    public async Task AddScopeItemAsync(int dealId, DealScopeItem item)
     {
         using MySqlConnection connection = CreateConnection();
         await connection.OpenAsync();
 
-        using MySqlCommand command = new MySqlCommand("INSERT INTO deal_scope (deal_id, description, inScope, createdAt) VALUES (@dealId, @description, @inScope, @createdAt);", connection);
+        using MySqlCommand command = new MySqlCommand("INSERT INTO deal_scope (deal_id, description, clientWords, priority, inScope, createdAt) VALUES (@dealId, @description, @clientWords, @priority, @inScope, @createdAt);", connection);
         command.Parameters.AddWithValue("@dealId", dealId);
-        command.Parameters.AddWithValue("@description", description);
-        command.Parameters.AddWithValue("@inScope", inScope);
+        command.Parameters.AddWithValue("@description", item.Description);
+        command.Parameters.AddWithValue("@clientWords", item.ClientWords ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@priority", item.Priority);
+        command.Parameters.AddWithValue("@inScope", item.InScope);
         command.Parameters.AddWithValue("@createdAt", DateTime.Now);
 
         await command.ExecuteNonQueryAsync();
@@ -254,6 +298,50 @@ SELECT LAST_INSERT_ID();", connection, transaction);
         using MySqlCommand command = new MySqlCommand("UPDATE deal_scope SET inScope = @inScope WHERE id = @itemId AND deal_id = @dealId;", connection);
         command.Parameters.AddWithValue("@inScope", inScope);
         command.Parameters.AddWithValue("@itemId", itemId);
+        command.Parameters.AddWithValue("@dealId", dealId);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task UpdateScopeDetailsAsync(int dealId, DealScopeItem item)
+    {
+        using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+
+        using MySqlCommand command = new MySqlCommand(@"UPDATE deal_scope
+SET description = @description, clientWords = @clientWords, priority = @priority
+WHERE id = @itemId AND deal_id = @dealId;", connection);
+        command.Parameters.AddWithValue("@description", item.Description);
+        command.Parameters.AddWithValue("@clientWords", item.ClientWords ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@priority", item.Priority);
+        command.Parameters.AddWithValue("@itemId", item.Id);
+        command.Parameters.AddWithValue("@dealId", dealId);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task AddScopeModuleAsync(int itemId, int moduleId)
+    {
+        using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+
+        using MySqlCommand command = new MySqlCommand("INSERT IGNORE INTO deal_scope_module (scope_id, module_id) VALUES (@itemId, @moduleId);", connection);
+        command.Parameters.AddWithValue("@itemId", itemId);
+        command.Parameters.AddWithValue("@moduleId", moduleId);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task RemoveScopeModuleAsync(int dealId, int itemId, int moduleId)
+    {
+        using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+
+        using MySqlCommand command = new MySqlCommand(@"DELETE dsm FROM deal_scope_module dsm
+INNER JOIN deal_scope ds ON dsm.scope_id = ds.id
+WHERE dsm.scope_id = @itemId AND dsm.module_id = @moduleId AND ds.deal_id = @dealId;", connection);
+        command.Parameters.AddWithValue("@itemId", itemId);
+        command.Parameters.AddWithValue("@moduleId", moduleId);
         command.Parameters.AddWithValue("@dealId", dealId);
 
         await command.ExecuteNonQueryAsync();
@@ -284,19 +372,67 @@ SELECT LAST_INSERT_ID();", connection, transaction);
         await command.ExecuteNonQueryAsync();
     }
 
-    public async Task UpdateWaitingOnAsync(int dealId, string? roleName)
+    public async Task UpdateWaitingOnAsync(int dealId, string? waitingOn)
+    {
+        using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+
+        using MySqlCommand command = new MySqlCommand("UPDATE deal SET waitingOn = @waitingOn, updatedAt = @updatedAt WHERE id = @dealId;", connection);
+        command.Parameters.AddWithValue("@waitingOn", waitingOn ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@updatedAt", DateTime.Now);
+        command.Parameters.AddWithValue("@dealId", dealId);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task UpdateFeasibilityAsync(int dealId, string? note, string? proposal)
+    {
+        using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+
+        using MySqlCommand command = new MySqlCommand("UPDATE deal SET unfeasibleNote = @note, alternativeProposal = @proposal, updatedAt = @updatedAt WHERE id = @dealId;", connection);
+        command.Parameters.AddWithValue("@note", note ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@proposal", proposal ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@updatedAt", DateTime.Now);
+        command.Parameters.AddWithValue("@dealId", dealId);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task UpdateDetailsAsync(int dealId, string title, DateTime estimatedDate, int ownerId, string? useCases)
     {
         using MySqlConnection connection = CreateConnection();
         await connection.OpenAsync();
 
         using MySqlCommand command = new MySqlCommand(@"UPDATE deal
-SET waiting_role_id = (SELECT id FROM role WHERE name = @roleName), updatedAt = @updatedAt
+SET title = @title, useCases = @useCases, estimatedDate = @estimatedDate, employee_id = @ownerId, updatedAt = @updatedAt
 WHERE id = @dealId;", connection);
-        command.Parameters.AddWithValue("@roleName", roleName ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@title", title);
+        command.Parameters.AddWithValue("@useCases", useCases ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@estimatedDate", estimatedDate);
+        command.Parameters.AddWithValue("@ownerId", ownerId);
         command.Parameters.AddWithValue("@updatedAt", DateTime.Now);
         command.Parameters.AddWithValue("@dealId", dealId);
 
         await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task DeleteAsync(int dealId)
+    {
+        await using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+        await using MySqlTransaction transaction = await connection.BeginTransactionAsync();
+
+        const string sql = @"
+            DELETE FROM comment WHERE deal_id = @dealId;
+            DELETE FROM deal_module WHERE deal_id = @dealId;
+            DELETE FROM deal WHERE id = @dealId;";
+
+        await using MySqlCommand command = new MySqlCommand(sql, connection, transaction);
+        command.Parameters.AddWithValue("@dealId", dealId);
+
+        await command.ExecuteNonQueryAsync();
+        await transaction.CommitAsync();
     }
 
     public List<DealModule> GetModules(int dealId)
@@ -350,7 +486,10 @@ ORDER BY m.name;";
         using MySqlConnection connection = CreateConnection();
         await connection.OpenAsync();
 
-        using MySqlCommand command = new MySqlCommand("DELETE FROM deal_module WHERE deal_id = @dealId AND module_id = @moduleId;", connection);
+        using MySqlCommand command = new MySqlCommand(@"DELETE dsm FROM deal_scope_module dsm
+INNER JOIN deal_scope ds ON dsm.scope_id = ds.id
+WHERE ds.deal_id = @dealId AND dsm.module_id = @moduleId;
+DELETE FROM deal_module WHERE deal_id = @dealId AND module_id = @moduleId;", connection);
         command.Parameters.AddWithValue("@dealId", dealId);
         command.Parameters.AddWithValue("@moduleId", moduleId);
 

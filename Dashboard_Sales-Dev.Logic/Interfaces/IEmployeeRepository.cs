@@ -8,4 +8,6 @@ public interface IEmployeeRepository
     List<Employee> GetByRole(string roleName);
     Employee? GetById(int id);
     (Employee Employee, string PasswordHash)? GetLoginByEmail(string email);
+    string? GetTheme(int employeeId);
+    Task UpdateThemeAsync(int employeeId, string? theme);
 }

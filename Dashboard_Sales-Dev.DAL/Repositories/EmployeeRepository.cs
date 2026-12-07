@@ -97,4 +97,28 @@ WHERE e.email = @email;", connection);
             RoleName = reader.GetString("roleName")
         };
     }
+
+    public string? GetTheme(int employeeId)
+    {
+        using MySqlConnection connection = CreateConnection();
+        connection.Open();
+
+        using MySqlCommand command = new MySqlCommand("SELECT theme FROM employee WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@id", employeeId);
+        object? value = command.ExecuteScalar();
+
+        return value == null || value is DBNull ? null : (string)value;
+    }
+
+    public async Task UpdateThemeAsync(int employeeId, string? theme)
+    {
+        using MySqlConnection connection = CreateConnection();
+        await connection.OpenAsync();
+
+        using MySqlCommand command = new MySqlCommand("UPDATE employee SET theme = @theme WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@theme", theme ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@id", employeeId);
+
+        await command.ExecuteNonQueryAsync();
+    }
 }

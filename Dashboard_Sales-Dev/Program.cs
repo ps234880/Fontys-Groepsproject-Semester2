@@ -17,6 +17,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(options =>
     {
         options.LoginPath = "/";
+        options.AccessDeniedPath = "/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
@@ -33,6 +34,7 @@ builder.Services.AddScoped<IEmployeeRepository>(_ => new EmployeeRepository(conn
 builder.Services.AddScoped<ICommentRepository>(_ => new CommentRepository(connectionString));
 builder.Services.AddScoped<IStatusRepository>(_ => new StatusRepository(connectionString));
 builder.Services.AddScoped<ISavedFilterRepository>(_ => new SavedFilterRepository(connectionString));
+builder.Services.AddScoped<IActivityRepository>(_ => new ActivityRepository(connectionString));
 
 builder.Services.AddScoped<ClientService>();
 builder.Services.AddScoped<ModuleService>();
@@ -41,6 +43,8 @@ builder.Services.AddScoped<EmployeeService>();
 builder.Services.AddScoped<CommentService>();
 builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<SavedFilterService>();
+builder.Services.AddScoped<ActivityService>();
+builder.Services.AddScoped<StatisticsService>();
 
 var app = builder.Build();
 

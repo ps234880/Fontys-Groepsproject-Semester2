@@ -19,6 +19,8 @@ public class IndexModel : PageModel
 
     public List<DealOverview> Deals { get; private set; } = new();
     public List<Comment> LatestComments { get; private set; } = new();
+    public List<DeliveryTimelineItem> Timeline { get; private set; } = new();
+    public int TimelineDays => Math.Max(30, Timeline.Count == 0 ? 30 : (int)(Timeline.Max(item => item.ExpectedDelivery) - DateTime.Today).TotalDays);
     public int DealsWithoutModules => Deals.Count(deal => deal.Progress == DealProgress.NoModules);
 
     public void OnGet()
@@ -28,5 +30,6 @@ public class IndexModel : PageModel
             .ThenBy(deal => deal.Deal.EstimatedDate)
             .ToList();
         LatestComments = _commentService.GetLatest(LatestCommentCount);
+        Timeline = _dealService.GetDeliveryTimeline(DateTime.Today);
     }
 }

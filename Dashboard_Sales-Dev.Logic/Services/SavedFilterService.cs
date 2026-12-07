@@ -30,7 +30,7 @@ public class SavedFilterService
 
         if (filter.IsEmpty)
         {
-            throw new ArgumentException("Choose an owner or a stage before you save the filter.");
+            throw new ArgumentException("Choose an owner, a stage, a minimum probability or a deadline before you save the filter.");
         }
 
         if (GetForEmployee(employeeId).Any(saved => string.Equals(saved.Name, trimmed, StringComparison.CurrentCultureIgnoreCase)))
@@ -44,6 +44,9 @@ public class SavedFilterService
             Name = trimmed,
             Owner = string.IsNullOrEmpty(filter.Owner) ? null : filter.Owner,
             Stage = string.IsNullOrEmpty(filter.Stage) ? null : filter.Stage,
+            MinProbability = filter.MinProbability,
+            DeadlineBefore = filter.DeadlineBefore?.Date,
+            Sort = string.IsNullOrEmpty(filter.Sort) ? null : filter.Sort,
             CreatedAt = DateTime.Now
         });
     }

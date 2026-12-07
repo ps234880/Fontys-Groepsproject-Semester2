@@ -7,5 +7,8 @@ public class SavedFilter
     public string Name { get; set; } = string.Empty;
     public string? Owner { get; set; }
     public string? Stage { get; set; }
+    public int? MinProbability { get; set; }
+    public DateTime? DeadlineBefore { get; set; }
+    public string? Sort { get; set; }
     public DateTime CreatedAt { get; set; }
 }

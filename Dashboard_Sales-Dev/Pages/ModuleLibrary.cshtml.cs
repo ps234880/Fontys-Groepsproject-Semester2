@@ -23,8 +23,15 @@ public class ModuleLibraryModel : PageModel
         Modules = _moduleService.GetAll();
     }
 
+    public bool CanManage => User.IsInRole(EmployeeService.DevelopmentRole);
+
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
+        if (!CanManage)
+        {
+            return Forbid();
+        }
+
         try
         {
             await _moduleService.DeleteModuleAsync(id);
