@@ -63,6 +63,7 @@ create table deal
     employee_id   int          not null,
     status_id     int          not null,
     waitingOn     varchar(20)  null,
+    useCases            varchar(1000) null,
     unfeasibleNote      varchar(1000) null,
     alternativeProposal varchar(1000) null,
     probability   int          not null default 0,

@@ -77,6 +77,7 @@ public class NewModel : PageModel
         {
             EmployeeId = Input.OwnerId,
             Title = (Input.Title ?? string.Empty).Trim(),
+            UseCases = Input.UseCases,
             EstimatedDate = Input.EstimatedDate,
             Probability = Input.Probability
         };
@@ -159,6 +160,8 @@ public class NewModel : PageModel
 
         [Required(ErrorMessage = "Add at least one goal for the project.")]
         public string? Goals { get; set; }
+
+        public string? UseCases { get; set; }
 
         public string? InScope { get; set; }
 

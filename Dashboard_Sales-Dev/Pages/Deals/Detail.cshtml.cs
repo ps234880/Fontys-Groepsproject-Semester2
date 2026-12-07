@@ -49,6 +49,9 @@ public class DetailModel : PageModel
     public string? EditTitle { get; set; }
 
     [BindProperty]
+    public string? EditUseCases { get; set; }
+
+    [BindProperty]
     public DateTime EditEstimatedDate { get; set; }
 
     [BindProperty]
@@ -141,7 +144,7 @@ public class DetailModel : PageModel
 
     public Task<IActionResult> OnPostEditDetailsAsync(int id)
     {
-        return RunAsync(id, deal => _dealService.UpdateDetailsAsync(deal, EditTitle, EditEstimatedDate, EditOwnerId),
+        return RunAsync(id, deal => _dealService.UpdateDetailsAsync(deal, EditTitle, EditEstimatedDate, EditOwnerId, EditUseCases),
             error => DetailsError = error, allowed: () => IsSales, log: "edited the deal details");
     }
 
@@ -674,6 +677,7 @@ public class DetailModel : PageModel
         if (EditTitle == null)
         {
             EditTitle = Deal.Title;
+            EditUseCases = Deal.UseCases;
             EditEstimatedDate = Deal.EstimatedDate;
             EditOwnerId = Deal.EmployeeId;
         }

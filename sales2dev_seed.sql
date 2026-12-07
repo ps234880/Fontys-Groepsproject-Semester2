@@ -53,3 +53,7 @@ values (1, 1, 'created the deal', now() - interval 3 day),
 
 insert into notification (employee_id, deal_id, message, createdAt)
 values (3, 2, 'Lotte Bakker created the deal Member portal', now() - interval 1 day);
+
+update deal
+set useCases = 'Residents book an appointment online. Staff see the planned appointments in one overview.'
+where id = 1;

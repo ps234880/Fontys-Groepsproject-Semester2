@@ -54,6 +54,8 @@
         <textarea asp-for="Input.Goals" class="ta" placeholder="One goal per line" required></textarea>
         <div class="help">What the customer wants to achieve. Put each goal on its own line.</div>
         <span asp-validation-for="Input.Goals" class="field-error"></span></div>
+      <div class="fld"><label asp-for="Input.UseCases">Use cases</label>
+        <textarea asp-for="Input.UseCases" class="ta" placeholder="Optional: how will the customer use it?"></textarea></div>
       <div class="cols">
         <div class="fld"><label asp-for="Input.InScope">In scope</label>
           <textarea asp-for="Input.InScope" class="ta" placeholder="One item per line"></textarea>

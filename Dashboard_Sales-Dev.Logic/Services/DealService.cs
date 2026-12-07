@@ -43,6 +43,7 @@ public class DealService
         (List<string> cleanGoals, List<DealScopeItem> cleanScopeItems) = CleanGoalsAndScope(goals, scopeItems);
         CleanNewClient(client);
         int statusId = GetStatusIdForNewDeal(deal);
+        deal.UseCases = CleanUseCases(deal.UseCases);
 
         deal.ClientId = await _clientRepository.AddClientAsync(client);
         deal.StatusId = statusId;
@@ -61,6 +62,7 @@ public class DealService
 
         deal.ClientId = clientId;
         deal.StatusId = GetStatusIdForNewDeal(deal);
+        deal.UseCases = CleanUseCases(deal.UseCases);
 
         return await _dealRepository.AddDealAsync(deal, cleanGoals, cleanScopeItems);
     }
@@ -434,7 +436,19 @@ public class DealService
         }
     }
 
-    public async Task UpdateDetailsAsync(Deal deal, string? title, DateTime estimatedDate, int ownerId)
+    public static string? CleanUseCases(string? useCases)
+    {
+        string clean = (useCases ?? string.Empty).Trim();
+
+        if (clean.Length > MaxFeasibilityLength)
+        {
+            throw new ArgumentException($"The use cases can be at most {MaxFeasibilityLength} characters.");
+        }
+
+        return clean.Length == 0 ? null : clean;
+    }
+
+    public async Task UpdateDetailsAsync(Deal deal, string? title, DateTime estimatedDate, int ownerId, string? useCases)
     {
         EnsureNotFinal(deal);
 
@@ -457,7 +471,7 @@ public class DealService
             throw new ArgumentException("The owner of a deal must be a Sales employee.");
         }
 
-        await _dealRepository.UpdateDetailsAsync(deal.Id, cleanTitle, estimatedDate.Date, ownerId);
+        await _dealRepository.UpdateDetailsAsync(deal.Id, cleanTitle, estimatedDate.Date, ownerId, CleanUseCases(useCases));
     }
 
     public async Task DeleteAsync(Deal deal)

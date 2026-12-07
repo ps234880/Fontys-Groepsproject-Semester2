@@ -30,6 +30,10 @@
   <div class="card"><div class="h"><h2>Deal</h2></div><div class="b">
     <div class="fields" style="max-width:none">
       <div class="fld"><label>Project name</label><div>@Model.Deal.Title</div></div>
+      @if (!string.IsNullOrWhiteSpace(Model.Deal.UseCases))
+      {
+        <div class="fld"><label>Use cases</label><div style="white-space:pre-line">@Model.Deal.UseCases</div></div>
+      }
       <div class="cols">
         <div class="fld"><label>Estimated date</label><div>@Model.Deal.EstimatedDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)</div></div>
         <div class="fld"><label>Production time</label><div>@(Model.LinkedModules.Count == 0 ? "No modules linked yet" : Model.ProductionTimeInWeeks + (Model.ProductionTimeInWeeks == 1 ? " week" : " weeks"))</div></div>
@@ -48,6 +52,7 @@
           <summary class="lnk sm" style="cursor:pointer">Edit deal</summary>
           <form method="post" asp-page-handler="EditDetails" asp-route-id="@Model.Deal.Id" style="margin-top:12px">
             <div class="fld"><label for="EditTitle">Project name</label><input asp-for="EditTitle" class="in" maxlength="255" required /></div>
+            <div class="fld"><label for="EditUseCases">Use cases</label><textarea asp-for="EditUseCases" class="ta" maxlength="1000"></textarea></div>
             <div class="cols">
               <div class="fld"><label for="EditEstimatedDate">Estimated date</label><input asp-for="EditEstimatedDate" type="date" class="in" required /></div>
               <div class="fld"><label for="EditOwnerId">Owner</label><select asp-for="EditOwnerId" asp-items="Model.Owners" class="sel in"></select></div>

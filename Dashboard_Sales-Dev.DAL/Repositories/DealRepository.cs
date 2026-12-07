@@ -21,6 +21,7 @@ public class DealRepository : RepositoryBase, IDealRepository
     d.createdAt,
     s.name AS statusName,
     d.waitingOn,
+    d.useCases,
     d.unfeasibleNote,
     d.alternativeProposal,
     c.companyName,
@@ -75,6 +76,7 @@ INNER JOIN status s ON d.status_id = s.id";
             StatusId = reader.GetInt32("status_id"),
             StatusName = reader.GetString("statusName"),
             WaitingOn = reader.IsDBNull(reader.GetOrdinal("waitingOn")) ? null : reader.GetString("waitingOn"),
+            UseCases = reader.IsDBNull(reader.GetOrdinal("useCases")) ? null : reader.GetString("useCases"),
             UnfeasibleNote = reader.IsDBNull(reader.GetOrdinal("unfeasibleNote")) ? null : reader.GetString("unfeasibleNote"),
             AlternativeProposal = reader.IsDBNull(reader.GetOrdinal("alternativeProposal")) ? null : reader.GetString("alternativeProposal"),
             Probability = reader.GetInt32("probability"),
@@ -97,14 +99,15 @@ INNER JOIN status s ON d.status_id = s.id";
 
         DateTime now = DateTime.Now;
 
-        await using MySqlCommand dealCommand = new MySqlCommand(@"INSERT INTO deal (client_id, employee_id, status_id, probability, title, estimatedDate, createdAt)
-VALUES (@clientId, @employeeId, @statusId, @probability, @title, @estimatedDate, @createdAt);
+        await using MySqlCommand dealCommand = new MySqlCommand(@"INSERT INTO deal (client_id, employee_id, status_id, probability, title, useCases, estimatedDate, createdAt)
+VALUES (@clientId, @employeeId, @statusId, @probability, @title, @useCases, @estimatedDate, @createdAt);
 SELECT LAST_INSERT_ID();", connection, transaction);
         dealCommand.Parameters.AddWithValue("@clientId", deal.ClientId);
         dealCommand.Parameters.AddWithValue("@employeeId", deal.EmployeeId);
         dealCommand.Parameters.AddWithValue("@statusId", deal.StatusId);
         dealCommand.Parameters.AddWithValue("@probability", deal.Probability);
         dealCommand.Parameters.AddWithValue("@title", deal.Title);
+        dealCommand.Parameters.AddWithValue("@useCases", deal.UseCases ?? (object)DBNull.Value);
         dealCommand.Parameters.AddWithValue("@estimatedDate", deal.EstimatedDate);
         dealCommand.Parameters.AddWithValue("@createdAt", now);
 
@@ -396,15 +399,16 @@ WHERE dsm.scope_id = @itemId AND dsm.module_id = @moduleId AND ds.deal_id = @dea
         await command.ExecuteNonQueryAsync();
     }
 
-    public async Task UpdateDetailsAsync(int dealId, string title, DateTime estimatedDate, int ownerId)
+    public async Task UpdateDetailsAsync(int dealId, string title, DateTime estimatedDate, int ownerId, string? useCases)
     {
         using MySqlConnection connection = CreateConnection();
         await connection.OpenAsync();
 
         using MySqlCommand command = new MySqlCommand(@"UPDATE deal
-SET title = @title, estimatedDate = @estimatedDate, employee_id = @ownerId, updatedAt = @updatedAt
+SET title = @title, useCases = @useCases, estimatedDate = @estimatedDate, employee_id = @ownerId, updatedAt = @updatedAt
 WHERE id = @dealId;", connection);
         command.Parameters.AddWithValue("@title", title);
+        command.Parameters.AddWithValue("@useCases", useCases ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@estimatedDate", estimatedDate);
         command.Parameters.AddWithValue("@ownerId", ownerId);
         command.Parameters.AddWithValue("@updatedAt", DateTime.Now);

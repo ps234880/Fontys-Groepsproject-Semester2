@@ -10,7 +10,7 @@ public interface IDealRepository
     Task UpdateStatusAsync(int dealId, int statusId);
     Task UpdateWaitingOnAsync(int dealId, string? waitingOn);
     Task UpdateFeasibilityAsync(int dealId, string? note, string? proposal);
-    Task UpdateDetailsAsync(int dealId, string title, DateTime estimatedDate, int ownerId);
+    Task UpdateDetailsAsync(int dealId, string title, DateTime estimatedDate, int ownerId, string? useCases);
     Task DeleteAsync(int dealId);
 
     List<DealGoal> GetGoals(int dealId);
