@@ -17,7 +17,7 @@ public class SavedFilterRepository : RepositoryBase, ISavedFilterRepository
         using MySqlConnection connection = CreateConnection();
         connection.Open();
 
-        using MySqlCommand command = new MySqlCommand(@"SELECT id, employee_id, name, owner, stage, createdAt
+        using MySqlCommand command = new MySqlCommand(@"SELECT id, employee_id, name, owner, stage, minProbability, deadlineBefore, sort, createdAt
 FROM saved_filter
 WHERE employee_id = @employeeId
 ORDER BY name;", connection);
@@ -33,6 +33,9 @@ ORDER BY name;", connection);
                 Name = reader.GetString("name"),
                 Owner = reader.IsDBNull(reader.GetOrdinal("owner")) ? null : reader.GetString("owner"),
                 Stage = reader.IsDBNull(reader.GetOrdinal("stage")) ? null : reader.GetString("stage"),
+                MinProbability = reader.IsDBNull(reader.GetOrdinal("minProbability")) ? null : reader.GetInt32("minProbability"),
+                DeadlineBefore = reader.IsDBNull(reader.GetOrdinal("deadlineBefore")) ? null : reader.GetDateTime("deadlineBefore"),
+                Sort = reader.IsDBNull(reader.GetOrdinal("sort")) ? null : reader.GetString("sort"),
                 CreatedAt = reader.GetDateTime("createdAt")
             });
         }
@@ -45,12 +48,15 @@ ORDER BY name;", connection);
         using MySqlConnection connection = CreateConnection();
         await connection.OpenAsync();
 
-        using MySqlCommand command = new MySqlCommand(@"INSERT INTO saved_filter (employee_id, name, owner, stage, createdAt)
-VALUES (@employeeId, @name, @owner, @stage, @createdAt);", connection);
+        using MySqlCommand command = new MySqlCommand(@"INSERT INTO saved_filter (employee_id, name, owner, stage, minProbability, deadlineBefore, sort, createdAt)
+VALUES (@employeeId, @name, @owner, @stage, @minProbability, @deadlineBefore, @sort, @createdAt);", connection);
         command.Parameters.AddWithValue("@employeeId", filter.EmployeeId);
         command.Parameters.AddWithValue("@name", filter.Name);
         command.Parameters.AddWithValue("@owner", filter.Owner ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@stage", filter.Stage ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@minProbability", filter.MinProbability ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@deadlineBefore", filter.DeadlineBefore ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@sort", filter.Sort ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@createdAt", filter.CreatedAt);
 
         await command.ExecuteNonQueryAsync();

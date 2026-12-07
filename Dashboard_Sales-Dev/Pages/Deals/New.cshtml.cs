@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Dashboard_Sales_Dev.Logic.Models;
 using Dashboard_Sales_Dev.Logic.Services;
+using Dashboard_Sales_Dev.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,9 +13,11 @@ public class NewModel : PageModel
 {
     private readonly DealService _dealService;
     private readonly EmployeeService _employeeService;
+    private readonly ActivityService _activityService;
 
-    public NewModel(DealService dealService, EmployeeService employeeService)
+    public NewModel(DealService dealService, EmployeeService employeeService, ActivityService activityService)
     {
+        _activityService = activityService;
         _dealService = dealService;
         _employeeService = employeeService;
     }
@@ -33,8 +36,9 @@ public class NewModel : PageModel
 
     public void OnGet()
     {
-        Input.EstimatedDate = DateTime.Today;
+        Input.EstimatedDate = DateTime.Today.AddMonths(3);
         Input.Probability = 10;
+        Input.OwnerId = DefaultOwnerId();
         LoadLists();
     }
 
@@ -48,6 +52,12 @@ public class NewModel : PageModel
             }
         }
 
+        if (Input.OwnerId <= 0)
+        {
+            Input.OwnerId = DefaultOwnerId();
+            ModelState.Remove($"{nameof(Input)}.{nameof(DealInput.OwnerId)}");
+        }
+
         if (!ModelState.IsValid)
         {
             LoadLists();
@@ -56,17 +66,17 @@ public class NewModel : PageModel
 
         Customer client = new Customer
         {
-            CompanyName = Input.CompanyName.Trim(),
-            FirstName = Input.FirstName.Trim(),
-            LastName = Input.LastName.Trim(),
-            Email = Input.Email.Trim(),
-            PhoneNumber = Input.PhoneNumber.Trim()
+            CompanyName = (Input.CompanyName ?? string.Empty).Trim(),
+            FirstName = (Input.FirstName ?? string.Empty).Trim(),
+            LastName = (Input.LastName ?? string.Empty).Trim(),
+            Email = (Input.Email ?? string.Empty).Trim(),
+            PhoneNumber = (Input.PhoneNumber ?? string.Empty).Trim()
         };
 
         Deal deal = new Deal
         {
             EmployeeId = Input.OwnerId,
-            Title = Input.Title.Trim(),
+            Title = (Input.Title ?? string.Empty).Trim(),
             EstimatedDate = Input.EstimatedDate,
             Probability = Input.Probability
         };
@@ -91,6 +101,14 @@ public class NewModel : PageModel
             return Page();
         }
 
+        Deal? created = _dealService.GetById(dealId);
+        Employee? actor = _employeeService.GetAll().FirstOrDefault(employee => employee.Id == User.GetEmployeeId());
+
+        if (created != null && actor != null)
+        {
+            await _activityService.RecordAsync(created, actor, "created the deal " + created.Title, notifyAllDevelopment: true);
+        }
+
         return RedirectToPage("/Deals/Detail", new { id = dealId });
     }
 
@@ -101,6 +119,11 @@ public class NewModel : PageModel
             .Select(line => line.Trim())
             .Where(line => line.Length > 0)
             .ToList();
+    }
+
+    private int DefaultOwnerId()
+    {
+        return User.IsInRole(EmployeeService.SalesRole) ? User.GetEmployeeId() : 0;
     }
 
     private void LoadLists()
@@ -119,25 +142,23 @@ public class NewModel : PageModel
         public int ExistingClientId { get; set; }
 
         [Required(ErrorMessage = "Enter a company name.")]
-        public string CompanyName { get; set; } = string.Empty;
+        public string? CompanyName { get; set; }
 
-        [Required(ErrorMessage = "Enter a first name.")]
-        public string FirstName { get; set; } = string.Empty;
+        [Required(ErrorMessage = "Enter the first name of the contact person.")]
+        public string? FirstName { get; set; }
 
-        [Required(ErrorMessage = "Enter a last name.")]
-        public string LastName { get; set; } = string.Empty;
+        public string? LastName { get; set; }
 
-        [Required(ErrorMessage = "Enter an email address."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
-        public string Email { get; set; } = string.Empty;
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        public string? Email { get; set; }
 
-        [Required(ErrorMessage = "Enter a phone number.")]
-        public string PhoneNumber { get; set; } = string.Empty;
+        public string? PhoneNumber { get; set; }
 
         [Required(ErrorMessage = "Enter a project name.")]
-        public string Title { get; set; } = string.Empty;
+        public string? Title { get; set; }
 
         [Required(ErrorMessage = "Add at least one goal for the project.")]
-        public string Goals { get; set; } = string.Empty;
+        public string? Goals { get; set; }
 
         public string? InScope { get; set; }
 

@@ -36,7 +36,7 @@
             <tr>
               <td><a class="lnk" asp-page="/Deals/Detail" asp-route-id="@item.Deal.Id">@item.Deal.ClientCompanyName</a><div class="s">@item.Deal.Title</div></td>
               <td class="dim">@item.Deal.EmployeeName</td>
-              <td class="dim nowrap">@item.Deal.StatusName@if (item.Deal.WaitingOnRole != null) {<div class="s">Waiting for @item.Deal.WaitingOnRole</div>}</td>
+              <td class="dim nowrap">@item.Deal.StatusName@if (item.Deal.WaitingOn != null) {<div class="s">Waiting for @item.Deal.WaitingOn</div>}</td>
               <td class="c num">@item.Deal.Probability%</td>
               <td class="c num">@item.ModuleCount</td>
               <td class="c num nowrap">@(item.ModuleCount == 0 ? "–" : item.ProductionTimeInWeeks + (item.ProductionTimeInWeeks == 1 ? " week" : " weeks"))</td>
@@ -61,6 +61,33 @@
       </table></div></div>
     }
   </div>
+
+  <div class="card"><div class="h"><h2>Expected deliveries</h2><span class="sm dim">Open deals, from today</span></div><div class="b">
+    @if (Model.Timeline.Count == 0)
+    {
+      <p class="sm dim">There are no open deals.</p>
+    }
+    else
+    {
+      <div class="timeline">
+        <div class="tl-months"><span>Deal</span><span class="tl-scale"><span>Today</span><span>@DateTime.Today.AddDays(Model.TimelineDays / 2).ToString("MMM yyyy", CultureInfo.InvariantCulture)</span><span>@DateTime.Today.AddDays(Model.TimelineDays).ToString("MMM yyyy", CultureInfo.InvariantCulture)</span></span><span>Effort</span></div>
+        @foreach (var item in Model.Timeline)
+        {
+          var days = Math.Max(0, (item.ExpectedDelivery - DateTime.Today).TotalDays);
+          var width = Math.Max(14, Math.Min(100, days * 100 / Model.TimelineDays));
+          var opacity = (0.35 + item.Deal.Probability / 100.0 * 0.65).ToString("0.00", CultureInfo.InvariantCulture);
+          <div class="tl-row">
+            <div><a class="lnk" asp-page="/Deals/Detail" asp-route-id="@item.Deal.Id">@item.Deal.ClientCompanyName</a><div class="xs dim">@item.Deal.Title · @item.Deal.Probability% likely</div></div>
+            <div class="tl-track" title="Expected delivery @item.ExpectedDelivery.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)">
+              <div class="tl-bar" style="width:@(width.ToString("0.#", CultureInfo.InvariantCulture))%;opacity:@opacity">@item.ExpectedDelivery.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</div>
+            </div>
+            <div class="xs dim">@if (item.CustomCount > 0) {<span class="tag warn">@item.CustomCount custom</span>} @if (item.TweakCount > 0) {<span>@item.TweakCount tweak </span>}@if (item.ReadyCount > 0) {<span>@item.ReadyCount ready </span>}@if (item.NotAssessedCount > 0) {<span>@item.NotAssessedCount to assess</span>}</div>
+          </div>
+        }
+      </div>
+      <p class="xs dimmer" style="margin-top:12px">The bar ends at the expected delivery: the estimated date, or later when the linked modules need more time. A darker bar means the customer is more likely to sign. Effort counts the requirements in scope.</p>
+    }
+  </div></div>
 
   <div class="card"><div class="h"><h2>Latest comments</h2></div>
     @if (Model.LatestComments.Count == 0)

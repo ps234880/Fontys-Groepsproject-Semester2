@@ -1,0 +1,27 @@
+@page
+@model Dashboard_Sales_Dev.Pages.NotificationsModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Notifications";
+    ViewData["Nav"] = "Notifications";
+    Layout = "_AppLayout";
+}
+@section Crumb {<span class="cur">Notifications</span>}
+
+<div class="page"><div class="wrap">
+  <div class="card"><div class="h"><h2>Notifications</h2>
+    <form method="post" asp-page-handler="MarkRead" class="inline-form"><button type="submit" class="lnk sm">Mark all as read</button></form></div>
+    @if (Model.Notifications.Count == 0)
+    {
+      <div class="b"><p class="sm dim">Nothing yet. You are notified when someone changes a deal you own or work on.</p></div>
+    }
+    @foreach (var notification in Model.Notifications)
+    {
+      <div class="notif @(notification.IsRead ? "" : "unread")">
+        <div><a asp-page="/Deals/Detail" asp-route-id="@notification.DealId"><strong>@notification.DealTitle</strong></a> <span class="dim">@notification.CompanyName</span></div>
+        <div>@notification.Message</div>
+        <div class="xs dimmer">@notification.CreatedAt.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture)</div>
+      </div>
+    }
+  </div>
+</div></div>

@@ -28,10 +28,27 @@
     }
   }
 
-  apply(readTheme());
+  function startTheme() {
+    var userTheme = root.getAttribute('data-user-theme');
+    return userTheme === 'light' || userTheme === 'dark' ? userTheme : readTheme();
+  }
+
+  function saveForUser(theme) {
+    var token = document.querySelector('#theme-token input[name="__RequestVerificationToken"]');
+    if (!token || !window.fetch) {
+      return;
+    }
+    var body = new URLSearchParams();
+    body.append('theme', theme);
+    body.append('__RequestVerificationToken', token.value);
+    fetch('/Theme', { method: 'POST', body: body, credentials: 'same-origin' });
+    root.setAttribute('data-user-theme', theme);
+  }
+
+  apply(startTheme());
 
   document.addEventListener('DOMContentLoaded', function () {
-    apply(readTheme());
+    apply(startTheme());
   });
 
   document.addEventListener('click', function (event) {
@@ -40,6 +57,7 @@
     }
     var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     saveTheme(next);
+    saveForUser(next);
     apply(next);
   });
 })();

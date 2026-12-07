@@ -17,9 +17,9 @@ insert into client (id, companyName, firstName, lastName, email, phoneNumber, cr
 values (1, 'Gemeente Tilburg', 'Anouk', 'Jansen', 'anouk@tilburg.example', '0131234567', now()),
        (2, 'Sportbond NL', 'Daan', 'de Wit', 'daan@sportbond.example', '0307654321', now());
 
-insert into deal (client_id, employee_id, status_id, waiting_role_id, probability, title, estimatedDate, createdAt)
-values (1, 1, 2, 1, 70, 'Citizen Portal 2027', '2026-11-15', now()),
-       (2, 2, 1, 2, 30, 'Member portal', '2026-12-20', now());
+insert into deal (client_id, employee_id, status_id, waitingOn, probability, title, estimatedDate, createdAt)
+values (1, 1, 2, 'Sales', 70, 'Citizen Portal 2027', '2026-11-15', now()),
+       (2, 2, 1, 'Development', 30, 'Member portal', '2026-12-20', now());
 
 insert into deal_module (deal_id, module_id, priceInCents, productionTimeInWeeks) values (1, 1, 1100000, null), (1, 3, 640000, 3);
 
@@ -34,11 +34,22 @@ values (1, 'Residents can arrange their affairs with the municipality online', n
        (1, 'Fewer phone calls to the service desk', now()),
        (2, 'Members manage their membership and events themselves', now());
 
-insert into deal_scope (deal_id, description, inScope, effortLevel, createdAt)
-values (1, 'Book appointments online', 1, 'Custom build required', now()),
-       (1, 'Follow the status of an application', 1, 'Minor tweak', now()),
-       (1, 'Login with DigiD', 1, 'Ready out-of-the-box', now()),
-       (1, 'Online payments', 0, null, now()),
-       (2, 'Member login', 1, null, now()),
-       (2, 'Event registration', 1, null, now()),
-       (2, 'Native mobile app', 0, null, now());
+insert into deal_scope (id, deal_id, description, clientWords, priority, inScope, effortLevel, createdAt)
+values (1, 1, 'Book appointments online', 'Residents must be able to book an appointment at the town hall without calling us.', 'High', 1, 'Custom build required', now()),
+       (2, 1, 'Follow the status of an application', 'People want to see where their application is, like a parcel.', 'Medium', 1, 'Minor tweak', now()),
+       (3, 1, 'Login with DigiD', 'Everyone has to log in with DigiD, that is a legal requirement.', 'High', 1, 'Ready out-of-the-box', now()),
+       (4, 1, 'Online payments', null, 'Low', 0, null, now()),
+       (5, 2, 'Member login', 'Members log in with their membership number.', 'High', 1, null, now()),
+       (6, 2, 'Event registration', 'Members sign up for tournaments and training days.', 'Medium', 1, null, now()),
+       (7, 2, 'Native mobile app', null, 'Low', 0, null, now());
+
+insert into deal_scope_module (scope_id, module_id) values (3, 1), (2, 3);
+
+insert into deal_history (deal_id, employee_id, message, createdAt)
+values (1, 1, 'created the deal', now() - interval 3 day),
+       (1, 3, 'rated the effort of a requirement as Custom build required', now() - interval 2 day),
+       (1, 1, 'set whose turn it is to Sales', now() - interval 1 day),
+       (2, 2, 'created the deal', now() - interval 1 day);
+
+insert into notification (employee_id, deal_id, message, createdAt)
+values (3, 2, 'Lotte Bakker created the deal Member portal', now() - interval 1 day);

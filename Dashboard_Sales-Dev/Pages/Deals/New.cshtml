@@ -23,23 +23,23 @@
               onchange="document.getElementById('new-client').disabled = this.value !== '0'">
         <option value="0">New customer</option>
       </select>
-      <div class="help">Choose an existing customer, or keep "New customer" and fill in the details below.</div></div>
+      <div class="help">Choose an existing customer, or keep "New customer" and fill in the details below. Only the fields with * are required.</div></div>
     <fieldset id="new-client" class="fields" style="max-width:none;border:0;margin:0;padding:0;min-width:0" disabled="@(Model.Input.ExistingClientId > 0)">
       <div class="fld"><label asp-for="Input.CompanyName">Company name <span class="req">*</span></label>
         <input asp-for="Input.CompanyName" class="in" placeholder="e.g. Gemeente Tilburg" required />
         <span asp-validation-for="Input.CompanyName" class="field-error"></span></div>
       <div class="cols">
-        <div class="fld"><label asp-for="Input.FirstName">First name <span class="req">*</span></label>
+        <div class="fld"><label asp-for="Input.FirstName">Contact first name <span class="req">*</span></label>
           <input asp-for="Input.FirstName" class="in" required />
           <span asp-validation-for="Input.FirstName" class="field-error"></span></div>
-        <div class="fld"><label asp-for="Input.LastName">Last name <span class="req">*</span></label>
-          <input asp-for="Input.LastName" class="in" required />
+        <div class="fld"><label asp-for="Input.LastName">Last name</label>
+          <input asp-for="Input.LastName" class="in" />
           <span asp-validation-for="Input.LastName" class="field-error"></span></div>
-        <div class="fld"><label asp-for="Input.Email">Email address <span class="req">*</span></label>
-          <input asp-for="Input.Email" type="email" class="in" placeholder="name&#64;customer.nl" required />
+        <div class="fld"><label asp-for="Input.Email">Email address</label>
+          <input asp-for="Input.Email" type="email" class="in" placeholder="name&#64;customer.nl" />
           <span asp-validation-for="Input.Email" class="field-error"></span></div>
-        <div class="fld"><label asp-for="Input.PhoneNumber">Phone number <span class="req">*</span></label>
-          <input asp-for="Input.PhoneNumber" class="in" required />
+        <div class="fld"><label asp-for="Input.PhoneNumber">Phone number</label>
+          <input asp-for="Input.PhoneNumber" class="in" />
           <span asp-validation-for="Input.PhoneNumber" class="field-error"></span></div>
       </div>
       <div class="help">This is the primary contact person. After saving, you can add more contact persons on the deal page.</div>
@@ -66,14 +66,15 @@
         <div class="fld" style="margin-bottom:0"><label asp-for="Input.EstimatedDate">Estimated date <span class="req">*</span></label>
           <input asp-for="Input.EstimatedDate" type="date" class="in" required />
           <span asp-validation-for="Input.EstimatedDate" class="field-error"></span></div>
-        <div class="fld" style="margin-bottom:0"><label asp-for="Input.OwnerId">Owner <span class="req">*</span></label>
-          <select asp-for="Input.OwnerId" asp-items="Model.Owners" class="sel in" required>
-            <option value="">Choose a Sales employee</option>
+        <div class="fld" style="margin-bottom:0"><label asp-for="Input.OwnerId">Owner</label>
+          <select asp-for="Input.OwnerId" asp-items="Model.Owners" class="sel in">
+            <option value="0">Me</option>
           </select>
+          <div class="help">You are the owner, unless you choose a colleague.</div>
           <span asp-validation-for="Input.OwnerId" class="field-error"></span></div>
-        <div class="fld" style="margin-bottom:0"><label asp-for="Input.Probability">Probability (%) <span class="req">*</span></label>
-          <input asp-for="Input.Probability" type="number" min="0" max="100" step="1" class="in" required />
-          <div class="help">How likely is it that the customer signs? From 0 to 100 percent.</div>
+        <div class="fld" style="margin-bottom:0"><label asp-for="Input.Probability">Probability (%)</label>
+          <input asp-for="Input.Probability" type="number" min="0" max="100" step="1" class="in" />
+          <div class="help">How likely is it that the customer signs? From 0 to 100 percent. Starts at 10.</div>
           <span asp-validation-for="Input.Probability" class="field-error"></span></div>
       </div>
     </div></div></div>

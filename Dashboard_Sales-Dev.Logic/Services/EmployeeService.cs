@@ -38,6 +38,23 @@ public class EmployeeService
         return login.Value.Employee;
     }
 
+    public static readonly string[] Themes = ["light", "dark"];
+
+    public string? GetTheme(int employeeId)
+    {
+        return _employeeRepository.GetTheme(employeeId);
+    }
+
+    public Task SaveThemeAsync(int employeeId, string? theme)
+    {
+        if (theme == null || !Themes.Contains(theme))
+        {
+            throw new ArgumentException("Choose light or dark.");
+        }
+
+        return _employeeRepository.UpdateThemeAsync(employeeId, theme);
+    }
+
     public List<Employee> GetSalesEmployees()
     {
         return _employeeRepository.GetByRole(SalesRole);

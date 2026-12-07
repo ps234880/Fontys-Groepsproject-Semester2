@@ -1,0 +1,34 @@
+@page
+@model Dashboard_Sales_Dev.Pages.StatisticsModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Statistics";
+    ViewData["Nav"] = "Statistics";
+    Layout = "_AppLayout";
+    var stats = Model.Stats;
+}
+@section Crumb {<span class="cur">Statistics</span>}
+
+<div class="page"><div class="wrap">
+  <div class="statgrid">
+    <div class="stat"><div class="n">@stats.TotalDeals</div><div class="l">Deals in total</div></div>
+    <div class="stat"><div class="n">@stats.OpenDeals</div><div class="l">Open deals</div></div>
+    <div class="stat"><div class="n">@stats.RequirementsInScope</div><div class="l">Requirements in scope (open deals)</div></div>
+    <div class="stat"><div class="n">&euro;@stats.OpenValueInEuros.ToString("N0", CultureInfo.InvariantCulture)</div><div class="l">Value of open deals</div></div>
+    <div class="stat"><div class="n">&euro;@stats.WeightedValueInEuros.ToString("N0", CultureInfo.InvariantCulture)</div><div class="l">Value weighted by probability</div></div>
+  </div>
+
+  <div class="card"><div class="h"><h2>How much has to be built?</h2><span class="sm dim">Share of requirements per effort level, open deals</span></div><div class="b">
+    @foreach (var row in stats.EffortShare)
+    {
+      <div class="statrow"><span>@row.Label</span><span class="track"><span class="fill" style="display:block;width:@row.Percent%"></span></span><span class="dim">@row.Count (@row.Percent%)</span></div>
+    }
+  </div></div>
+
+  <div class="card"><div class="h"><h2>Deals per stage</h2></div><div class="b">
+    @foreach (var row in stats.DealsPerStage)
+    {
+      <div class="statrow"><span>@row.Label</span><span class="track"><span class="fill" style="display:block;width:@row.Percent%"></span></span><span class="dim">@row.Count (@row.Percent%)</span></div>
+    }
+  </div></div>
+</div></div>

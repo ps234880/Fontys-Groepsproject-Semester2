@@ -26,6 +26,15 @@ public class IndexModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? Stage { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public int? MinProbability { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public DateTime? DeadlineBefore { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? Sort { get; set; }
+
     [BindProperty]
     public string? FilterName { get; set; }
 
@@ -36,7 +45,20 @@ public class IndexModel : PageModel
     public List<SavedFilter> SavedFilters { get; private set; } = [];
     public string? FilterError { get; private set; }
 
-    public DealFilter CurrentFilter => new(Owner, Stage);
+    public DealFilter CurrentFilter => new(Owner, Stage, MinProbability, DeadlineBefore, Sort);
+
+    public object RouteValues => new { Owner, Stage, MinProbability, DeadlineBefore = DeadlineBefore?.ToString("yyyy-MM-dd"), Sort };
+
+    public string SortUrl(string sort)
+    {
+        return Url.Page("/Deals/Index", new { owner = Owner, stage = Stage, minProbability = MinProbability, deadlineBefore = DeadlineBefore?.ToString("yyyy-MM-dd"), sort }) ?? "/Deals";
+    }
+
+    private bool IsSort(string sort) => sort == DealFilter.SortCreated ? string.IsNullOrEmpty(Sort) || Sort == sort : Sort == sort;
+
+    public string SortClass(string sort) => IsSort(sort) ? "sortlink on" : "sortlink";
+
+    public string SortArrow(string sort) => !IsSort(sort) ? string.Empty : sort is DealFilter.SortProbability or DealFilter.SortCreated ? " ↓" : " ↑";
 
     public IActionResult OnGet()
     {
@@ -65,20 +87,23 @@ public class IndexModel : PageModel
             return Page();
         }
 
-        return RedirectToPage(new { Owner, Stage });
+        return RedirectToPage(RouteValues);
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int filterId)
     {
         await _savedFilterService.DeleteAsync(User.GetEmployeeId(), filterId);
 
-        return RedirectToPage(new { Owner, Stage });
+        return RedirectToPage(RouteValues);
     }
 
     public bool IsActive(SavedFilter filter)
     {
         return (filter.Owner ?? string.Empty) == (Owner ?? string.Empty)
-            && (filter.Stage ?? string.Empty) == (Stage ?? string.Empty);
+            && (filter.Stage ?? string.Empty) == (Stage ?? string.Empty)
+            && filter.MinProbability == MinProbability
+            && filter.DeadlineBefore?.Date == DeadlineBefore?.Date
+            && (filter.Sort ?? string.Empty) == (Sort ?? string.Empty);
     }
 
     private void LoadPage()

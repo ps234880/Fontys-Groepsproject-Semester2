@@ -8,14 +8,19 @@ public interface IDealRepository
     Deal? GetById(int id);
     Task<int> AddDealAsync(Deal deal, IReadOnlyList<string> goals, IReadOnlyList<DealScopeItem> scopeItems);
     Task UpdateStatusAsync(int dealId, int statusId);
-    Task UpdateWaitingOnAsync(int dealId, string? roleName);
+    Task UpdateWaitingOnAsync(int dealId, string? waitingOn);
+    Task UpdateDetailsAsync(int dealId, string title, DateTime estimatedDate, int ownerId);
+    Task DeleteAsync(int dealId);
 
     List<DealGoal> GetGoals(int dealId);
     Task AddGoalAsync(int dealId, string description);
     Task RemoveGoalAsync(int dealId, int goalId);
 
     List<DealScopeItem> GetScopeItems(int dealId);
-    Task AddScopeItemAsync(int dealId, string description, bool inScope);
+    Task AddScopeItemAsync(int dealId, DealScopeItem item);
+    Task UpdateScopeDetailsAsync(int dealId, DealScopeItem item);
+    Task AddScopeModuleAsync(int itemId, int moduleId);
+    Task RemoveScopeModuleAsync(int dealId, int itemId, int moduleId);
     Task UpdateScopeItemAsync(int dealId, int itemId, bool inScope);
     Task UpdateScopeEffortAsync(int dealId, int itemId, string? effortLevel);
     Task UpdateProbabilityAsync(int dealId, int probability);

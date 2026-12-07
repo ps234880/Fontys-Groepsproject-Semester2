@@ -10,9 +10,19 @@
 }
 @section Crumb {<span class="cur">Sales</span><span class="sep">/</span><a asp-page="/Deals/Index">Deals</a><span class="sep">/</span><span class="cur">@Model.Deal.ClientCompanyName</span>}
 
-<div class="ph"><div class="r1"><div><h1>@Model.Deal.ClientCompanyName</h1><div class="sub">@Model.Deal.Title</div></div><div style="display:flex;gap:8px"><a class="btn n" asp-page="/Deals/Index">Back to deals</a></div></div></div>
+<div class="ph"><div class="r1"><div><h1>@Model.Deal.ClientCompanyName</h1><div class="sub">@Model.Deal.Title</div></div><div style="display:flex;gap:8px">@if (Model.IsSales && !Model.IsFinal)
+{
+  <form method="post" asp-page-handler="DeleteDeal" asp-route-id="@Model.Deal.Id" class="inline-form" onsubmit="return confirm('Delete this deal with its goals, scope, modules and comments? This cannot be undone.')">
+    <button type="submit" class="btn n" style="color:var(--stop)">Delete deal</button>
+  </form>
+}<a class="btn n" asp-page="/Deals/Index">Back to deals</a></div></div></div>
 
-<div class="content pad"><div class="split"><div>
+<div class="content pad">
+@if (Model.IsFinal)
+{
+  <div class="banner note" role="status" style="margin-bottom:16px">This deal is @Model.Deal.StatusName and final. The details, goals and scope can no longer be changed. Change the stage back to In progress to reopen it.</div>
+}
+<div class="split"><div>
   <div class="card"><div class="h"><h2>Deal</h2></div><div class="b">
     <div class="fields" style="max-width:none">
       <div class="fld"><label>Project name</label><div>@Model.Deal.Title</div></div>
@@ -24,6 +34,24 @@
         <div class="fld"><label>Probability</label><div>@Model.Deal.Probability%</div></div>
         <div class="fld" style="margin-bottom:0"><label>Created</label><div>@Model.Deal.CreatedAt.ToString("d MMMM yyyy HH:mm", CultureInfo.InvariantCulture)</div></div>
       </div>
+      @if (Model.DetailsError != null)
+      {
+        <div class="banner stop" role="alert" style="margin-top:12px">@Model.DetailsError</div>
+      }
+      @if (Model.IsSales && !Model.IsFinal)
+      {
+        <details style="margin-top:12px" @(Model.DetailsError != null ? "open" : null)>
+          <summary class="lnk sm" style="cursor:pointer">Edit deal</summary>
+          <form method="post" asp-page-handler="EditDetails" asp-route-id="@Model.Deal.Id" style="margin-top:12px">
+            <div class="fld"><label for="EditTitle">Project name</label><input asp-for="EditTitle" class="in" maxlength="255" required /></div>
+            <div class="cols">
+              <div class="fld"><label for="EditEstimatedDate">Estimated date</label><input asp-for="EditEstimatedDate" type="date" class="in" required /></div>
+              <div class="fld"><label for="EditOwnerId">Owner</label><select asp-for="EditOwnerId" asp-items="Model.Owners" class="sel in"></select></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end"><button type="submit" class="btn">Save changes</button></div>
+          </form>
+        </details>
+      }
       @if (Model.EstimatedDateTooEarly)
       {
         <div style="margin-top:12px"><span class="tag warn wrap">The estimated date is earlier than the production time allows. Earliest delivery: @Model.EarliestDeliveryDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)</span></div>
@@ -48,19 +76,25 @@
             <tr>
               <td style="color:var(--fg)">@goal.Description</td>
               <td class="r nowrap" style="width:90px">
+                @if (!Model.IsFinal)
+                {
                 <form method="post" asp-page-handler="RemoveGoal" asp-route-id="@Model.Deal.Id" asp-route-goalId="@goal.Id" class="inline-form">
                   <button type="submit" class="lnk-stop sm">Remove</button>
                 </form>
+                }
               </td>
             </tr>
           }
         </tbody>
       </table></div>
     }
+    @if (!Model.IsFinal)
+    {
     <form method="post" asp-page-handler="AddGoal" asp-route-id="@Model.Deal.Id" style="display:flex;gap:8px;margin-top:14px">
       <input asp-for="NewGoal" class="in" style="flex:1" maxlength="255" placeholder="New goal" aria-label="New goal" required />
       <button type="submit" class="btn">Add goal</button>
     </form>
+    }
   </div></div>
 
   <div class="card"><div class="h"><h2>Scope</h2><span class="sm dim">@Model.ScopeItems.Count(item => item.InScope) in · @Model.ScopeItems.Count(item => !item.InScope) out</span></div><div class="b">
@@ -76,16 +110,73 @@
     {
       <div class="tw"><table class="tbl">
         <thead><tr>
-          <th>Item</th>
-          <th style="width:130px">Scope</th>
+          <th>Requirement</th>
+          <th style="width:120px">Scope</th>
           <th style="width:190px">Effort</th>
-          <th class="r" style="width:240px"></th>
+          <th class="r" style="width:200px"></th>
         </tr></thead>
         <tbody>
           @foreach (var item in Model.ScopeItems)
           {
             <tr>
-              <td style="color:var(--fg)">@item.Description</td>
+              <td style="color:var(--fg)">
+                <span class="t">@item.Description</span> <span class="tag @(item.Priority == "High" ? "warn" : item.Priority == "Low" ? "idle" : "info")">@item.Priority priority</span>
+                @if (item.ClientWords != null)
+                {
+                  <div class="s" style="font-style:italic;white-space:pre-line">"@item.ClientWords"</div>
+                }
+                @if (item.InScope)
+                {
+                  <div class="s" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <span>Modules:</span>
+                    @if (item.Modules.Count == 0)
+                    {
+                      <span class="dim">none yet</span>
+                    }
+                    @foreach (var module in item.Modules)
+                    {
+                      <span class="tag info">@module.Name
+                        @if (Model.IsDevelopment)
+                        {
+                          <form method="post" asp-page-handler="UnlinkScopeModule" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" asp-route-moduleId="@module.Id" class="inline-form">
+                            <button type="submit" class="lnk-stop sm" aria-label="Remove @module.Name from @item.Description" title="Remove">&times;</button>
+                          </form>
+                        }
+                      </span>
+                    }
+                  </div>
+                  @if (Model.IsDevelopment)
+                  {
+                    <form method="post" asp-page-handler="LinkScopeModule" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" class="inline-form" style="display:flex;gap:6px;margin-top:6px">
+                      <select name="ScopeModuleId" class="sel in" style="width:auto" aria-label="Module for @item.Description">
+                        <option value="0">Link a module</option>
+                        @foreach (var option in Model.AllModules.Where(option => !item.Modules.Any(module => module.Id.ToString() == option.Value)))
+                        {
+                          <option value="@option.Value">@option.Text</option>
+                        }
+                      </select>
+                      <button type="submit" class="lnk sm">Link</button>
+                    </form>
+                  }
+                }
+                @if (!Model.IsFinal)
+                {
+                  <details style="margin-top:6px">
+                    <summary class="lnk sm" style="cursor:pointer">Edit</summary>
+                    <form method="post" asp-page-handler="EditScope" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" style="margin-top:8px">
+                      <div class="fld"><label>Title</label><input name="EditScopeDescription" class="in" maxlength="255" value="@item.Description" required /></div>
+                      <div class="fld"><label>In the client's own words</label><textarea name="EditScopeClientWords" class="ta" maxlength="1000">@item.ClientWords</textarea></div>
+                      <div class="fld"><label>Priority</label><select name="EditScopePriority" class="sel in" style="width:auto">
+                        @foreach (var priority in Model.Priorities)
+                        {
+                          <option value="@priority" selected="@(item.Priority == priority)">@priority</option>
+                        }
+                      </select></div>
+                      <button type="submit" class="btn n">Save</button>
+                    </form>
+                  </details>
+                }
+              </td>
               <td class="nowrap">@if (item.InScope) {<span class="tag ok">In scope</span>} else {<span class="tag idle">Out of scope</span>}</td>
               <td class="nowrap">
                 @if (!item.InScope)
@@ -111,27 +202,41 @@
                 }
               </td>
               <td class="r nowrap">
+                @if (!Model.IsFinal)
+                {
                 <form method="post" asp-page-handler="ToggleScope" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" asp-route-inScope="@(!item.InScope)" class="inline-form">
                   <button type="submit" class="lnk sm">@(item.InScope ? "Mark out of scope" : "Mark in scope")</button>
                 </form>
-                &nbsp;
+                <text>&nbsp;</text>
                 <form method="post" asp-page-handler="RemoveScope" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" class="inline-form">
                   <button type="submit" class="lnk-stop sm">Remove</button>
                 </form>
+                }
               </td>
             </tr>
           }
         </tbody>
       </table></div>
     }
-    <form method="post" asp-page-handler="AddScope" asp-route-id="@Model.Deal.Id" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-      <input asp-for="NewScopeItem" class="in" style="flex:1 1 200px" maxlength="255" placeholder="New scope item" aria-label="New scope item" required />
-      <select asp-for="NewScopeInScope" class="sel in" style="width:auto" aria-label="In or out of scope">
-        <option value="true">In scope</option>
-        <option value="false">Out of scope</option>
-      </select>
-      <button type="submit" class="btn">Add</button>
+    @if (!Model.IsFinal)
+    {
+    <form method="post" asp-page-handler="AddScope" asp-route-id="@Model.Deal.Id" style="margin-top:14px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input asp-for="NewScopeItem" class="in" style="flex:1 1 200px" maxlength="255" placeholder="New requirement, for example a chatbot" aria-label="New requirement" required />
+        <select asp-for="NewScopePriority" class="sel in" style="width:auto" aria-label="Priority">
+          <option value="High">High priority</option>
+          <option value="Medium" selected>Medium priority</option>
+          <option value="Low">Low priority</option>
+        </select>
+        <select asp-for="NewScopeInScope" class="sel in" style="width:auto" aria-label="In or out of scope">
+          <option value="true">In scope</option>
+          <option value="false">Out of scope</option>
+        </select>
+        <button type="submit" class="btn">Add</button>
+      </div>
+      <textarea asp-for="NewScopeClientWords" class="ta" style="margin-top:8px" maxlength="1000" placeholder="Optional: what the client said, in their own words" aria-label="In the client's own words"></textarea>
     </form>
+    }
   </div></div>
 
   <div class="card"><div class="h"><h2>Modules</h2></div><div class="b">
@@ -141,7 +246,7 @@
     }
     @if (Model.LinkedModules.Count == 0)
     {
-      <p class="sm dim">No modules are linked to this deal yet. Link existing modules so development can see what can be reused.</p>
+      <p class="sm dim">No modules are linked to this deal yet. Development links existing modules to a requirement in the scope, or to the whole deal here.</p>
     }
     else
     {
@@ -158,6 +263,8 @@
             var formId = $"deal-module-{module.Id}";
             <tr>
               <td><span class="t">@module.Name</span><div class="s">@module.Description</div>
+                @{ var usedFor = Model.ScopeItems.Where(item => item.Modules.Any(linked => linked.Id == module.Id)).Select(item => item.Description).ToList(); }
+                <div class="s">For: @(usedFor.Count == 0 ? "the whole deal" : string.Join(", ", usedFor))</div>
                 <div class="s">Standard: @module.ProductionTimeInWeeks @(module.ProductionTimeInWeeks == 1 ? "week" : "weeks")</div></td>
               <td class="r nowrap">
                 @if (Model.IsDevelopment)
@@ -186,9 +293,12 @@
                   <button type="submit" class="lnk sm">Save</button>
                 </form>
                 &nbsp;
+                @if (Model.IsDevelopment)
+                {
                 <form method="post" asp-page-handler="Unlink" asp-route-id="@Model.Deal.Id" asp-route-moduleId="@module.Id" class="inline-form">
                   <button type="submit" class="lnk-stop sm">Remove</button>
                 </form>
+                }
               </td>
             </tr>
           }
@@ -197,7 +307,7 @@
       <div class="tfoot"><span>@Model.LinkedModules.Count @(Model.LinkedModules.Count == 1 ? "module" : "modules") · @Model.ProductionTimeInWeeks @(Model.ProductionTimeInWeeks == 1 ? "week" : "weeks") in total</span><span class="num strong">Total € @((Model.TotalPriceInCents / 100m).ToString("N2", CultureInfo.InvariantCulture))@(Model.LinkedModules.Any(m => !m.HasPrice) ? " (price not set for " + Model.LinkedModules.Count(m => !m.HasPrice) + ")" : "")</span></div></div>
       <p class="xs dimmer" style="margin-top:8px">Development sets the weeks for this deal (empty means the module's standard). Sales sets the price for this deal.</p>
     }
-    @if (Model.AvailableModules.Count > 0)
+    @if (Model.IsDevelopment && Model.AvailableModules.Count > 0)
     {
       <form method="post" asp-page-handler="Link" asp-route-id="@Model.Deal.Id" style="display:flex;gap:8px;margin-top:14px">
         <select asp-for="ModuleId" asp-items="Model.AvailableModules" class="sel in" style="flex:1">
@@ -207,6 +317,8 @@
       </form>
     }
 
+    @if (Model.IsDevelopment)
+    {
     <details style="margin-top:14px" @(Model.NewModuleError != null ? "open" : null)>
       <summary class="lnk sm" style="cursor:pointer">Create a new module</summary>
       <form method="post" asp-page-handler="CreateModule" asp-route-id="@Model.Deal.Id" style="margin-top:12px">
@@ -221,6 +333,7 @@
         <div style="display:flex;justify-content:flex-end"><button type="submit" class="btn">Create and link</button></div>
       </form>
     </details>
+    }
   </div></div>
 
   <div class="card"><div class="h"><h2>Contact persons</h2></div><div class="b">
@@ -391,4 +504,19 @@
       </form>
     </div>
   </div>
+  <div class="card"><div class="h"><h2>Change history</h2><span class="sm dim">@Model.History.Count @(Model.History.Count == 1 ? "change" : "changes")</span></div><div class="b">
+    @if (Model.History.Count == 0)
+    {
+      <p class="sm dim">No changes recorded yet.</p>
+    }
+    else
+    {
+      <ul class="history">
+        @foreach (var entry in Model.History)
+        {
+          <li><span class="w">@entry.EmployeeName</span> @entry.Message <span class="t">@entry.CreatedAt.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture)</span></li>
+        }
+      </ul>
+    }
+  </div></div>
 </div></div></div>

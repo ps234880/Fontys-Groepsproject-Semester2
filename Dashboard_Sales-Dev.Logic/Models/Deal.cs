@@ -13,7 +13,7 @@ public class Deal
     public string ClientPhoneNumber { get; set; } = string.Empty;
     public string EmployeeName { get; set; } = string.Empty;
     public string StatusName { get; set; } = string.Empty;
-    public string? WaitingOnRole { get; set; }
+    public string? WaitingOn { get; set; }
     public int Probability { get; set; }
     public string Title { get; set; } = string.Empty;
     public DateTime EstimatedDate { get; set; }

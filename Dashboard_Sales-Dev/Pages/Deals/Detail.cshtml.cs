@@ -16,11 +16,152 @@ public class DetailModel : PageModel
     private readonly ModuleService _moduleService;
     private readonly CommentService _commentService;
 
-    public DetailModel(DealService dealService, ModuleService moduleService, CommentService commentService)
+    private readonly EmployeeService _employeeService;
+    private readonly ActivityService _activityService;
+
+    public DetailModel(DealService dealService, ModuleService moduleService, CommentService commentService, EmployeeService employeeService, ActivityService activityService)
     {
+        _activityService = activityService;
         _dealService = dealService;
         _moduleService = moduleService;
         _commentService = commentService;
+        _employeeService = employeeService;
+    }
+
+    public List<DealHistoryEntry> History { get; private set; } = new();
+
+    private async Task LogAsync(Deal deal, string message, bool notifyAllDevelopment = false)
+    {
+        Employee? actor = _employeeService.GetAll().FirstOrDefault(employee => employee.Id == User.GetEmployeeId());
+
+        if (actor != null)
+        {
+            await _activityService.RecordAsync(deal, actor, message, notifyAllDevelopment);
+        }
+    }
+
+    public bool IsFinal => _dealService.IsFinal(Deal);
+    public List<string> Priorities => DealService.Priorities.ToList();
+    public List<SelectListItem> Owners { get; private set; } = new();
+    public string? DetailsError { get; private set; }
+
+    [BindProperty]
+    public string? EditTitle { get; set; }
+
+    [BindProperty]
+    public DateTime EditEstimatedDate { get; set; }
+
+    [BindProperty]
+    public int EditOwnerId { get; set; }
+
+    [BindProperty]
+    public string? NewScopeClientWords { get; set; }
+
+    [BindProperty]
+    public string? NewScopePriority { get; set; }
+
+    [BindProperty]
+    public string? EditScopeDescription { get; set; }
+
+    [BindProperty]
+    public string? EditScopeClientWords { get; set; }
+
+    [BindProperty]
+    public string? EditScopePriority { get; set; }
+
+    [BindProperty]
+    public int ScopeModuleId { get; set; }
+
+    private async Task<IActionResult> RunAsync(int id, Func<Deal, Task> action, Action<string> setError, bool notFinal = true, Func<bool>? allowed = null, string? log = null)
+    {
+        Deal? deal = _dealService.GetById(id);
+
+        if (deal == null)
+        {
+            return NotFound();
+        }
+
+        if (allowed != null && !allowed())
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            if (notFinal)
+            {
+                _dealService.EnsureNotFinal(deal);
+            }
+
+            await action(deal);
+
+            if (log != null)
+            {
+                await LogAsync(deal, log);
+            }
+        }
+        catch (ArgumentException exception)
+        {
+            Deal = deal;
+            setError(exception.Message);
+            LoadPage(id);
+            return Page();
+        }
+
+        return RedirectToPage(new { id });
+    }
+
+    public Task<IActionResult> OnPostEditDetailsAsync(int id)
+    {
+        return RunAsync(id, deal => _dealService.UpdateDetailsAsync(deal, EditTitle, EditEstimatedDate, EditOwnerId),
+            error => DetailsError = error, allowed: () => IsSales, log: "edited the deal details");
+    }
+
+    public async Task<IActionResult> OnPostDeleteDealAsync(int id)
+    {
+        Deal? deal = _dealService.GetById(id);
+
+        if (deal == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsSales)
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            await _dealService.DeleteAsync(deal);
+        }
+        catch (ArgumentException exception)
+        {
+            Deal = deal;
+            DetailsError = exception.Message;
+            LoadPage(id);
+            return Page();
+        }
+
+        return RedirectToPage("/Deals/Index");
+    }
+
+    public Task<IActionResult> OnPostEditScopeAsync(int id, int itemId)
+    {
+        return RunAsync(id, deal => _dealService.UpdateScopeItemAsync(deal, itemId, EditScopeDescription, EditScopeClientWords, EditScopePriority),
+            error => ScopeError = error, log: "edited a requirement");
+    }
+
+    public Task<IActionResult> OnPostLinkScopeModuleAsync(int id, int itemId)
+    {
+        return RunAsync(id, _ => _dealService.LinkModuleToScopeItemAsync(id, itemId, ScopeModuleId),
+            error => ScopeError = error, notFinal: false, allowed: () => IsDevelopment, log: "linked a module to a requirement");
+    }
+
+    public Task<IActionResult> OnPostUnlinkScopeModuleAsync(int id, int itemId, int moduleId)
+    {
+        return RunAsync(id, _ => _dealService.UnlinkModuleFromScopeItemAsync(id, itemId, moduleId),
+            error => ScopeError = error, notFinal: false, allowed: () => IsDevelopment, log: "unlinked a module from a requirement");
     }
 
     public Deal Deal { get; private set; } = default!;
@@ -29,6 +170,7 @@ public class DetailModel : PageModel
     public string? ModuleError { get; private set; }
     public string? NewModuleError { get; private set; }
     public List<SelectListItem> AvailableModules { get; private set; } = new();
+    public List<SelectListItem> AllModules { get; private set; } = new();
     public List<Customer> Contacts { get; private set; } = new();
     public List<SelectListItem> AvailableContacts { get; private set; } = new();
     public List<SelectListItem> Statuses { get; private set; } = new();
@@ -129,6 +271,7 @@ public class DetailModel : PageModel
         try
         {
             await _dealService.ChangeStatusAsync(id, StatusId);
+            await LogAsync(deal, $"moved the deal to {_dealService.GetStatuses().FirstOrDefault(status => status.Id == StatusId)?.Name ?? "a new stage"}");
         }
         catch (ArgumentException exception)
         {
@@ -153,6 +296,7 @@ public class DetailModel : PageModel
         try
         {
             await _dealService.ChangeWaitingOnAsync(id, WaitingOn);
+            await LogAsync(deal, $"set whose turn it is to {WaitingOn}");
         }
         catch (ArgumentException exception)
         {
@@ -182,6 +326,7 @@ public class DetailModel : PageModel
         try
         {
             await _dealService.ChangeProbabilityAsync(id, Probability);
+            await LogAsync(deal, $"set the probability to {Probability}%");
         }
         catch (ArgumentException exception)
         {
@@ -211,6 +356,7 @@ public class DetailModel : PageModel
         try
         {
             await _dealService.SetScopeEffortAsync(id, itemId, EffortLevel);
+            await LogAsync(deal, $"rated the effort of a requirement as {EffortLevel}");
         }
         catch (ArgumentException exception)
         {
@@ -223,73 +369,30 @@ public class DetailModel : PageModel
         return RedirectToPage(new { id });
     }
 
-    public async Task<IActionResult> OnPostAddGoalAsync(int id)
+    public Task<IActionResult> OnPostAddGoalAsync(int id)
     {
-        Deal? deal = _dealService.GetById(id);
-
-        if (deal == null)
-        {
-            return NotFound();
-        }
-
-        try
-        {
-            await _dealService.AddGoalAsync(id, NewGoal);
-        }
-        catch (ArgumentException exception)
-        {
-            Deal = deal;
-            GoalError = exception.Message;
-            LoadPage(id);
-            return Page();
-        }
-
-        return RedirectToPage(new { id });
+        return RunAsync(id, _ => _dealService.AddGoalAsync(id, NewGoal), error => GoalError = error, log: "added a goal");
     }
 
-    public async Task<IActionResult> OnPostRemoveGoalAsync(int id, int goalId)
+    public Task<IActionResult> OnPostRemoveGoalAsync(int id, int goalId)
     {
-        await _dealService.RemoveGoalAsync(id, goalId);
-
-        return RedirectToPage(new { id });
+        return RunAsync(id, _ => _dealService.RemoveGoalAsync(id, goalId), error => GoalError = error, log: "removed a goal");
     }
 
-    public async Task<IActionResult> OnPostAddScopeAsync(int id)
+    public Task<IActionResult> OnPostAddScopeAsync(int id)
     {
-        Deal? deal = _dealService.GetById(id);
-
-        if (deal == null)
-        {
-            return NotFound();
-        }
-
-        try
-        {
-            await _dealService.AddScopeItemAsync(id, NewScopeItem, NewScopeInScope);
-        }
-        catch (ArgumentException exception)
-        {
-            Deal = deal;
-            ScopeError = exception.Message;
-            LoadPage(id);
-            return Page();
-        }
-
-        return RedirectToPage(new { id });
+        return RunAsync(id, _ => _dealService.AddScopeItemAsync(id, NewScopeItem, NewScopeInScope, NewScopeClientWords, NewScopePriority),
+            error => ScopeError = error, log: "added a requirement");
     }
 
-    public async Task<IActionResult> OnPostToggleScopeAsync(int id, int itemId, bool inScope)
+    public Task<IActionResult> OnPostToggleScopeAsync(int id, int itemId, bool inScope)
     {
-        await _dealService.SetScopeItemInScopeAsync(id, itemId, inScope);
-
-        return RedirectToPage(new { id });
+        return RunAsync(id, _ => _dealService.SetScopeItemInScopeAsync(id, itemId, inScope), error => ScopeError = error, log: "changed whether a requirement is in scope");
     }
 
-    public async Task<IActionResult> OnPostRemoveScopeAsync(int id, int itemId)
+    public Task<IActionResult> OnPostRemoveScopeAsync(int id, int itemId)
     {
-        await _dealService.RemoveScopeItemAsync(id, itemId);
-
-        return RedirectToPage(new { id });
+        return RunAsync(id, _ => _dealService.RemoveScopeItemAsync(id, itemId), error => ScopeError = error, log: "removed a requirement");
     }
 
     public async Task<IActionResult> OnPostCommentAsync(int id)
@@ -304,6 +407,7 @@ public class DetailModel : PageModel
         try
         {
             await _commentService.AddAsync(id, User.GetEmployeeId(), CommentMessage);
+            await LogAsync(deal, "posted a comment");
         }
         catch (ArgumentException exception)
         {
@@ -323,9 +427,15 @@ public class DetailModel : PageModel
             return NotFound();
         }
 
+        if (!IsDevelopment)
+        {
+            return Forbid();
+        }
+
         if (ModuleId > 0)
         {
             await _dealService.LinkModuleAsync(id, ModuleId);
+            await LogAsync(_dealService.GetById(id)!, "linked a module to the deal");
         }
 
         return RedirectToPage(new { id });
@@ -363,6 +473,7 @@ public class DetailModel : PageModel
             int? weeks = IsDevelopment ? ModuleWeeks : current.DealProductionTimeInWeeks;
 
             await _dealService.UpdateDealModuleAsync(id, moduleId, price, weeks);
+            await LogAsync(deal, "updated the price or production time of a module");
         }
         catch (ArgumentException exception)
         {
@@ -384,6 +495,11 @@ public class DetailModel : PageModel
             return NotFound();
         }
 
+        if (!IsDevelopment)
+        {
+            return Forbid();
+        }
+
         try
         {
             string? bindingError = ModelState
@@ -398,6 +514,7 @@ public class DetailModel : PageModel
             }
 
             await _dealService.CreateModuleForDealAsync(id, NewModule);
+            await LogAsync(deal, "created a new module and linked it to the deal");
         }
         catch (ArgumentException exception)
         {
@@ -412,7 +529,13 @@ public class DetailModel : PageModel
 
     public async Task<IActionResult> OnPostUnlinkAsync(int id, int moduleId)
     {
+        if (!IsDevelopment)
+        {
+            return Forbid();
+        }
+
         await _dealService.UnlinkModuleAsync(id, moduleId);
+        await LogAsync(_dealService.GetById(id)!, "unlinked a module from the deal");
 
         return RedirectToPage(new { id });
     }
@@ -477,6 +600,7 @@ public class DetailModel : PageModel
         try
         {
             await _dealService.AddTeamMemberAsync(deal, TeamMemberId);
+            await LogAsync(deal, "added a person to the team");
         }
         catch (ArgumentException exception)
         {
@@ -512,17 +636,29 @@ public class DetailModel : PageModel
 
     private void LoadPage(int id)
     {
+        History = _activityService.GetHistory(id);
+
         if (StatusId == 0)
         {
             StatusId = Deal.StatusId;
         }
 
+        if (EditTitle == null)
+        {
+            EditTitle = Deal.Title;
+            EditEstimatedDate = Deal.EstimatedDate;
+            EditOwnerId = Deal.EmployeeId;
+        }
+
         Statuses = _dealService.GetStatuses()
             .Select(status => new SelectListItem(status.Name, status.Id.ToString(), status.Id == Deal.StatusId))
             .ToList();
-        WaitingOnOptions = new List<SelectListItem> { new("Nobody, the deal is not blocked", string.Empty, Deal.WaitingOnRole == null) };
-        WaitingOnOptions.AddRange(DealService.WaitingOnRoles
-            .Select(role => new SelectListItem($"Waiting for {role}", role, role == Deal.WaitingOnRole)));
+        WaitingOnOptions = new List<SelectListItem> { new("Nobody, the deal is not blocked", string.Empty, Deal.WaitingOn == null) };
+        WaitingOnOptions.AddRange(DealService.WaitingOnParties
+            .Select(party => new SelectListItem($"Waiting for {party}", party, party == Deal.WaitingOn)));
+        Owners = _employeeService.GetSalesEmployees()
+            .Select(employee => new SelectListItem(employee.FullName, employee.Id.ToString(), employee.Id == Deal.EmployeeId))
+            .ToList();
         Goals = _dealService.GetGoals(id);
         ScopeItems = _dealService.GetScopeItems(id);
         LoadModules(id);
@@ -561,6 +697,10 @@ public class DetailModel : PageModel
         EstimatedDateTooEarly = LinkedModules.Count > 0 && Deal.EstimatedDate.Date < EarliestDeliveryDate;
 
         HashSet<int> linkedIds = LinkedModules.Select(module => module.Id).ToHashSet();
+        AllModules = _moduleService.GetAll()
+            .OrderBy(module => module.Name)
+            .Select(module => new SelectListItem(module.Name, module.Id.ToString()))
+            .ToList();
         AvailableModules = _moduleService.GetAll()
             .Where(module => !linkedIds.Contains(module.Id))
             .OrderBy(module => module.Name)

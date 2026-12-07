@@ -1,9 +1,11 @@
 using Dashboard_Sales_Dev.Logic.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Dashboard_Sales_Dev.Pages.Module;
 
+[Authorize(Roles = EmployeeService.DevelopmentRole)]
 public class CreateModel : PageModel
 {
     private readonly ModuleService _moduleService;

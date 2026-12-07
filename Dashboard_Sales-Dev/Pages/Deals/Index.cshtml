@@ -16,8 +16,8 @@
   @foreach (var filter in Model.SavedFilters)
   {
     <span class="chip@(Model.IsActive(filter) ? " set" : "")">
-      <a asp-page="/Deals/Index" asp-route-owner="@filter.Owner" asp-route-stage="@filter.Stage">@filter.Name</a>
-      <form method="post" asp-page-handler="Delete" asp-route-filterId="@filter.Id" asp-route-owner="@Model.Owner" asp-route-stage="@Model.Stage" class="inline-form">
+      <a asp-page="/Deals/Index" asp-route-owner="@filter.Owner" asp-route-stage="@filter.Stage" asp-route-minProbability="@filter.MinProbability" asp-route-deadlineBefore="@filter.DeadlineBefore?.ToString("yyyy-MM-dd")" asp-route-sort="@filter.Sort">@filter.Name</a>
+      <form method="post" asp-page-handler="Delete" asp-route-filterId="@filter.Id" asp-route-owner="@Model.Owner" asp-route-stage="@Model.Stage" asp-route-minProbability="@Model.MinProbability" asp-route-deadlineBefore="@Model.DeadlineBefore?.ToString("yyyy-MM-dd")" asp-route-sort="@Model.Sort" class="inline-form">
         <button type="submit" aria-label="Delete the filter @filter.Name" title="Delete filter">&times;</button>
       </form>
     </span>
@@ -25,6 +25,11 @@
   <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <select name="owner" asp-items="Model.OwnerOptions" class="sel in" style="width:auto" aria-label="Owner"></select>
     <select name="stage" asp-items="Model.StageOptions" class="sel in" style="width:auto" aria-label="Stage"></select>
+    <label class="sm dim" style="display:flex;gap:6px;align-items:center">Probability at least
+      <input name="minProbability" type="number" min="0" max="100" step="5" class="in" style="width:80px" value="@Model.MinProbability" aria-label="Minimum probability in percent" />%</label>
+    <label class="sm dim" style="display:flex;gap:6px;align-items:center">Deadline before
+      <input name="deadlineBefore" type="date" class="in" style="width:auto" value="@Model.DeadlineBefore?.ToString("yyyy-MM-dd")" aria-label="Estimated date on or before" /></label>
+    <input type="hidden" name="sort" value="@Model.Sort" />
     <button type="submit" class="btn n">Apply</button>
     @if (!Model.CurrentFilter.IsEmpty)
     {
@@ -36,6 +41,9 @@
     <form method="post" asp-page-handler="Save" style="display:flex;gap:8px;align-items:center;margin-left:auto">
       <input type="hidden" name="owner" value="@Model.Owner" />
       <input type="hidden" name="stage" value="@Model.Stage" />
+      <input type="hidden" name="minProbability" value="@Model.MinProbability" />
+      <input type="hidden" name="deadlineBefore" value="@Model.DeadlineBefore?.ToString("yyyy-MM-dd")" />
+      <input type="hidden" name="sort" value="@Model.Sort" />
       <input asp-for="FilterName" class="in" style="width:180px" maxlength="100" placeholder="Name this filter" aria-label="Filter name" required />
       <button type="submit" class="btn n">Save filter</button>
     </form>
@@ -61,11 +69,11 @@
       <thead><tr>
         <th>Customer / project</th>
         <th style="width:180px">Contact person</th>
-        <th style="width:120px">Stage</th>
-        <th class="c" style="width:90px">Probability</th>
-        <th style="width:130px">Estimated date</th>
+        <th style="width:120px"><a class="@Model.SortClass("stage")" href="@Model.SortUrl("stage")">Stage@Model.SortArrow("stage")</a></th>
+        <th class="c" style="width:100px"><a class="@Model.SortClass("probability")" href="@Model.SortUrl("probability")">Probability@Model.SortArrow("probability")</a></th>
+        <th style="width:140px"><a class="@Model.SortClass("deadline")" href="@Model.SortUrl("deadline")">Estimated date@Model.SortArrow("deadline")</a></th>
         <th style="width:160px">Owner</th>
-        <th style="width:130px">Created</th>
+        <th style="width:130px"><a class="@Model.SortClass("created")" href="@Model.SortUrl("created")">Created@Model.SortArrow("created")</a></th>
       </tr></thead>
       <tbody>
       @foreach (var deal in Model.Deals)
@@ -73,7 +81,7 @@
         <tr>
           <td><a class="lnk" asp-page="/Deals/Detail" asp-route-id="@deal.Id">@deal.ClientCompanyName</a><div class="s">@deal.Title</div></td>
           <td class="dim nowrap">@deal.ClientName</td>
-          <td class="nowrap"><span class="tag @(deal.StatusName == "Won" ? "ok" : deal.StatusName == "Lost" ? "stop" : "idle")">@deal.StatusName</span>@if (deal.WaitingOnRole != null) {<div class="s">Waiting for @deal.WaitingOnRole</div>}</td>
+          <td class="nowrap"><span class="tag @(deal.StatusName == "Won" ? "ok" : deal.StatusName == "Lost" ? "stop" : "idle")">@deal.StatusName</span>@if (deal.WaitingOn != null) {<div class="s">Waiting for @deal.WaitingOn</div>}</td>
           <td class="c num">@deal.Probability%</td>
           <td class="nowrap dim">@deal.EstimatedDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</td>
           <td class="dim nowrap">@deal.EmployeeName</td>
