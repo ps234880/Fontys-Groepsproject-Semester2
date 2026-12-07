@@ -69,11 +69,11 @@
       <thead><tr>
         <th>Customer / project</th>
         <th style="width:180px">Contact person</th>
-        <th style="width:120px"><a class="@Model.SortClass("stage")" href="@Model.SortUrl("stage")">Stage@Model.SortArrow("stage")</a></th>
-        <th class="c" style="width:100px"><a class="@Model.SortClass("probability")" href="@Model.SortUrl("probability")">Probability@Model.SortArrow("probability")</a></th>
-        <th style="width:140px"><a class="@Model.SortClass("deadline")" href="@Model.SortUrl("deadline")">Estimated date@Model.SortArrow("deadline")</a></th>
+        <th style="width:120px"><a class="@Model.SortClass("stage")" href="@Model.SortUrl("stage")">Stage@(Model.SortArrow("stage"))</a></th>
+        <th class="c" style="width:100px"><a class="@Model.SortClass("probability")" href="@Model.SortUrl("probability")">Probability@(Model.SortArrow("probability"))</a></th>
+        <th style="width:140px"><a class="@Model.SortClass("deadline")" href="@Model.SortUrl("deadline")">Estimated date@(Model.SortArrow("deadline"))</a></th>
         <th style="width:160px">Owner</th>
-        <th style="width:130px"><a class="@Model.SortClass("created")" href="@Model.SortUrl("created")">Created@Model.SortArrow("created")</a></th>
+        <th style="width:130px"><a class="@Model.SortClass("created")" href="@Model.SortUrl("created")">Created@(Model.SortArrow("created"))</a></th>
       </tr></thead>
       <tbody>
       @foreach (var deal in Model.Deals)
