@@ -69,7 +69,7 @@
     }
     @foreach (var comment in Model.LatestComments)
     {
-      <div class="msg"><span class="av">@comment.Initials</span><div class="bd">
+      <div class="msg"><div class="bd">
         <div class="hd"><span class="w">@comment.EmployeeName</span><span class="tag @(comment.EmployeeRole == "Development" ? "info" : "idle")">@comment.EmployeeRole</span><span class="t">@comment.CreatedAt.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture)</span></div>
         <p>@comment.Message</p>
         <p style="margin-top:8px"><a class="sm" style="color:var(--accent-text);font-weight:600" asp-page="/Deals/Detail" asp-route-id="@comment.DealId">@comment.CompanyName · @comment.DealTitle</a></p>
