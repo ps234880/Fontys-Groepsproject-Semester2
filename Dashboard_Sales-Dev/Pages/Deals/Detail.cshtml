@@ -34,17 +34,18 @@
   <div><span class="k">Production time</span><span class="v">@(Model.LinkedModules.Count == 0 ? "-" : Model.ProductionTimeInWeeks + (Model.ProductionTimeInWeeks == 1 ? " week" : " weeks"))</span></div>
   <div><span class="k">Total price</span><span class="v">@(Model.LinkedModules.Count == 0 ? "-" : "€ " + (Model.TotalPriceInCents / 100m).ToString("N0", CultureInfo.InvariantCulture))</span></div>
 </div>
+@if (Model.EstimatedDateTooEarly)
+{
+  <div class="datewarn"><span class="tag warn wrap">The estimated date is earlier than the production time allows. Earliest delivery: @Model.EarliestDeliveryDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)</span></div>
+}
 <div class="split deal"><div class="lcol">
   <div class="card" style="order:@(Model.IsDevelopment ? 3 : 1)"><div class="h"><h2>Deal</h2></div><div class="b">
     <div class="fields" style="max-width:none">
-      <div class="fld"><label>Project name</label><div>@Model.Deal.Title</div></div>
       @if (!string.IsNullOrWhiteSpace(Model.Deal.UseCases))
       {
         <div class="fld"><label>Use cases</label><div style="white-space:pre-line">@Model.Deal.UseCases</div></div>
       }
       <div class="cols">
-        <div class="fld"><label>Estimated date</label><div>@Model.Deal.EstimatedDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)</div></div>
-        <div class="fld"><label>Production time</label><div>@(Model.LinkedModules.Count == 0 ? "No modules linked yet" : Model.ProductionTimeInWeeks + (Model.ProductionTimeInWeeks == 1 ? " week" : " weeks"))</div></div>
         <div class="fld"><label>Owner</label><div>@Model.Deal.EmployeeName</div></div>
         <div class="fld" style="margin-bottom:0"><label>Created</label><div>@Model.Deal.CreatedAt.ToString("d MMMM yyyy HH:mm", CultureInfo.InvariantCulture)</div></div>
       </div>
@@ -66,10 +67,6 @@
             <div style="display:flex;justify-content:flex-end"><button type="submit" class="btn">Save changes</button></div>
           </form>
         </details>
-      }
-      @if (Model.EstimatedDateTooEarly)
-      {
-        <div style="margin-top:12px"><span class="tag warn wrap">The estimated date is earlier than the production time allows. Earliest delivery: @Model.EarliestDeliveryDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)</span></div>
       }
     </div></div></div>
 
@@ -128,7 +125,6 @@
           <th>Requirement</th>
           <th style="width:120px">Scope</th>
           <th style="width:190px">Effort</th>
-          <th class="r" style="width:200px"></th>
         </tr></thead>
         <tbody>
           @foreach (var item in Model.ScopeItems)
@@ -160,19 +156,6 @@
                       </span>
                     }
                   </div>
-                  @if (Model.IsDevelopment)
-                  {
-                    <form method="post" asp-page-handler="LinkScopeModule" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" class="inline-form" style="display:flex;gap:6px;margin-top:6px">
-                      <select name="ScopeModuleId" class="sel in" style="width:auto" aria-label="Module for @item.Description">
-                        <option value="0">Link a module</option>
-                        @foreach (var option in Model.AllModules.Where(option => !item.Modules.Any(module => module.Id.ToString() == option.Value)))
-                        {
-                          <option value="@option.Value">@option.Text</option>
-                        }
-                      </select>
-                      <button type="submit" class="lnk sm">Link</button>
-                    </form>
-                  }
                 }
                 @if (!Model.IsFinal)
                 {
@@ -189,6 +172,27 @@
                       </select></div>
                       <button type="submit" class="btn n">Save</button>
                     </form>
+                    @if (Model.IsDevelopment)
+                    {
+                      <form method="post" asp-page-handler="LinkScopeModule" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" class="inline-form" style="display:flex;gap:6px;margin-top:6px">
+                        <select name="ScopeModuleId" class="sel in" style="width:auto" aria-label="Module for @item.Description">
+                          <option value="0">Link a module</option>
+                          @foreach (var option in Model.AllModules.Where(option => !item.Modules.Any(module => module.Id.ToString() == option.Value)))
+                          {
+                            <option value="@option.Value">@option.Text</option>
+                          }
+                        </select>
+                        <button type="submit" class="lnk sm">Link</button>
+                      </form>
+                    }
+                    <div class="rowact">
+                      <form method="post" asp-page-handler="ToggleScope" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" asp-route-inScope="@(!item.InScope)" class="inline-form">
+                        <button type="submit" class="lnk sm">@(item.InScope ? "Mark out of scope" : "Mark in scope")</button>
+                      </form>
+                      <form method="post" asp-page-handler="RemoveScope" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" class="inline-form">
+                        <button type="submit" class="lnk-stop sm">Remove</button>
+                      </form>
+                    </div>
                   </details>
                 }
               </td>
@@ -214,18 +218,6 @@
                 else
                 {
                   <span class="tag @(item.EffortLevel == null ? "idle" : item.EffortLevel == "Custom build required" ? "warn" : "ok")">@(item.EffortLevel ?? "Not yet assessed")</span>
-                }
-              </td>
-              <td class="r nowrap">
-                @if (!Model.IsFinal)
-                {
-                <form method="post" asp-page-handler="ToggleScope" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" asp-route-inScope="@(!item.InScope)" class="inline-form">
-                  <button type="submit" class="lnk sm">@(item.InScope ? "Mark out of scope" : "Mark in scope")</button>
-                </form>
-                <text>&nbsp;</text>
-                <form method="post" asp-page-handler="RemoveScope" asp-route-id="@Model.Deal.Id" asp-route-itemId="@item.Id" class="inline-form">
-                  <button type="submit" class="lnk-stop sm">Remove</button>
-                </form>
                 }
               </td>
             </tr>
@@ -537,7 +529,7 @@
     }
     @foreach (var comment in Model.Comments)
     {
-      <div class="msg"><span class="av">@comment.Initials</span><div class="bd">
+      <div class="msg"><div class="bd">
         <div class="hd"><span class="w">@comment.EmployeeName</span><span class="tag @(comment.EmployeeRole == "Development" ? "info" : "idle")">@comment.EmployeeRole</span><span class="t">@comment.CreatedAt.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture)</span></div>
         <p style="white-space:pre-line">@comment.Message</p>
       </div></div>
