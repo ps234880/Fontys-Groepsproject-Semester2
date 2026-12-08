@@ -525,3 +525,7 @@ h3 { font-size: 13px; font-weight: 600; }
 .errpage p { color: var(--fg-2); margin-bottom: 16px; }
 .split.deal .rcol{display:flex;flex-direction:column;gap:16px}
 .split.deal .rcol > .card{margin-bottom:0}
+.split.deal .tbl thead th{padding-top:12px;padding-bottom:12px}
+.split.deal .tbl tbody td{padding-top:16px;padding-bottom:16px;vertical-align:top}
+.split.deal .tbl tbody td details{margin-top:10px}
+.split.deal .tbl tbody td .s{margin-top:4px;line-height:1.5}
