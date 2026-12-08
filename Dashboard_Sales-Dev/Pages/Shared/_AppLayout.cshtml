@@ -23,6 +23,25 @@ document.addEventListener('keydown', function (event) {
     document.getElementById('search-input').focus();
   }
 });
+(function () {
+  var key = 'scroll:' + location.pathname + location.search;
+  try {
+    var saved = sessionStorage.getItem(key);
+    if (saved !== null) {
+      sessionStorage.removeItem(key);
+      var target = parseInt(saved, 10) || 0;
+      var restore = function () { window.scrollTo(0, target); };
+      restore();
+      window.addEventListener('load', function () { restore(); setTimeout(restore, 50); });
+    }
+  } catch (e) { }
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (form.method && form.method.toLowerCase() === 'post' && form.id !== 'theme-token') {
+      try { sessionStorage.setItem(key, String(window.scrollY)); } catch (e) { }
+    }
+  });
+})();
 </script>
 </body>
 </html>
