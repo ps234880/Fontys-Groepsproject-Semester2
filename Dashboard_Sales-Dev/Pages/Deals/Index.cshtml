@@ -81,7 +81,7 @@
         <tr>
           <td><a class="lnk" asp-page="/Deals/Detail" asp-route-id="@deal.Id">@deal.ClientCompanyName</a><div class="s">@deal.Title</div></td>
           <td class="dim nowrap">@deal.ClientName</td>
-          <td class="nowrap"><span class="tag @(deal.StatusName == "Won" ? "ok" : deal.StatusName == "Lost" ? "stop" : "idle")">@deal.StatusName</span>@if (deal.WaitingOn != null) {<div class="s">Waiting for @deal.WaitingOn</div>}</td>
+          <td class="nowrap"><span class="tag @(deal.StatusName == "Won" ? "ok" : deal.StatusName == "Lost" ? "stop" : "idle")">@deal.StatusName</span>@if (deal.WaitingOn != null) {<div class="s" title="Waiting for @deal.WaitingOn">@deal.WaitingOn</div>}</td>
           <td class="c num">@deal.Probability%</td>
           <td class="nowrap dim">@deal.EstimatedDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</td>
           <td class="dim nowrap">@deal.EmployeeName</td>

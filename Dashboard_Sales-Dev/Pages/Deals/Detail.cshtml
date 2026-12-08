@@ -243,7 +243,9 @@
         </select>
         <button type="submit" class="btn">Add</button>
       </div>
-      <textarea asp-for="NewScopeClientWords" class="ta" style="margin-top:8px" maxlength="1000" placeholder="Optional: what the client said, in their own words" aria-label="In the client's own words"></textarea>
+      <details style="margin-top:8px" @(string.IsNullOrWhiteSpace(Model.NewScopeClientWords) ? null : "open")>
+        <summary class="lnk sm" style="cursor:pointer">Add the client's own words (optional)</summary>
+        <textarea asp-for="NewScopeClientWords" class="ta" style="margin-top:8px" maxlength="1000" placeholder="What the client said, in their own words" aria-label="In the client's own words"></textarea></details>
     </form>
     }
   </div></div>
@@ -488,20 +490,19 @@
   }
 
   <div class="card"><div class="h"><h2>Stage</h2></div><div class="b">
-    <form method="post" asp-page-handler="Status" asp-route-id="@Model.Deal.Id" style="display:flex;gap:8px;align-items:center">
-      <select asp-for="StatusId" asp-items="Model.Statuses" class="in" style="max-width:240px"></select>
-      <button type="submit" class="btn n">Change stage</button>
+    <form method="post" asp-page-handler="Status" asp-route-id="@Model.Deal.Id" class="rowf" style="margin-top:0">
+      <label for="StatusId" class="sm dim">Stage</label>
+      <select asp-for="StatusId" asp-items="Model.Statuses" class="sel in" style="max-width:200px"></select>
+      <button type="submit" class="btn n">Save</button>
     </form>
     @if (Model.StatusError != null)
     {
       <p class="field-error" style="margin-top:8px">@Model.StatusError</p>
     }
-    <form method="post" asp-page-handler="WaitingOn" asp-route-id="@Model.Deal.Id" style="margin-top:16px">
-      <label for="WaitingOn" class="sm strong" style="display:block;margin-bottom:5px">Whose turn is it?</label>
-      <div style="display:flex;gap:8px;align-items:center">
-        <select asp-for="WaitingOn" asp-items="Model.WaitingOnOptions" class="sel in" style="max-width:240px"></select>
-        <button type="submit" class="btn n">Save</button>
-      </div>
+    <form method="post" asp-page-handler="WaitingOn" asp-route-id="@Model.Deal.Id" class="rowf">
+      <label for="WaitingOn" class="sm dim">Turn</label>
+      <select asp-for="WaitingOn" asp-items="Model.WaitingOnOptions" class="sel in" style="max-width:200px"></select>
+      <button type="submit" class="btn n">Save</button>
     </form>
     @if (Model.WaitingOnError != null)
     {
@@ -509,12 +510,10 @@
     }
     @if (Model.IsSales)
     {
-      <form method="post" asp-page-handler="Probability" asp-route-id="@Model.Deal.Id" style="margin-top:16px">
-        <label for="Probability" class="sm strong" style="display:block;margin-bottom:5px">Probability that the customer signs (%)</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input id="Probability" name="Probability" type="number" min="0" max="100" step="1" class="in" style="max-width:120px" value="@Model.Deal.Probability" required />
-          <button type="submit" class="btn n">Save</button>
-        </div>
+      <form method="post" asp-page-handler="Probability" asp-route-id="@Model.Deal.Id" class="rowf">
+        <label for="Probability" class="sm dim" title="Probability that the customer signs">Probability</label>
+        <input id="Probability" name="Probability" type="number" min="0" max="100" step="1" class="in" style="max-width:120px" value="@Model.Deal.Probability" required />
+        <button type="submit" class="btn n">Save</button>
       </form>
     }
     @if (Model.ProbabilityError != null)
@@ -540,11 +539,14 @@
       {
         <div class="banner stop" role="alert">@Model.CommentError</div>
       }
-      <form method="post" asp-page-handler="Comment" asp-route-id="@Model.Deal.Id">
-        <div class="fld"><label asp-for="CommentMessage">Comment</label>
-          <textarea asp-for="CommentMessage" class="ta" maxlength="2000" placeholder="Feedback, an alternative solution or a question"></textarea></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="xs dimmer">Posting as @User.Identity?.Name</span><button type="submit" class="btn">Post comment</button></div>
-      </form>
+      <details @(Model.CommentError != null || !string.IsNullOrWhiteSpace(Model.CommentMessage) ? "open" : null)>
+        <summary class="lnk sm" style="cursor:pointer">Add comment</summary>
+        <form method="post" asp-page-handler="Comment" asp-route-id="@Model.Deal.Id" style="margin-top:12px">
+          <div class="fld"><label asp-for="CommentMessage" class="sr-only">Comment</label>
+            <textarea asp-for="CommentMessage" class="ta" maxlength="2000" placeholder="Feedback, an alternative solution or a question"></textarea></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="xs dimmer">Posting as @User.Identity?.Name</span><button type="submit" class="btn">Post comment</button></div>
+        </form>
+      </details>
     </div>
   </div>
   <div class="card"><div class="h"><h2>Change history</h2><span class="sm dim">@Model.History.Count @(Model.History.Count == 1 ? "change" : "changes")</span></div><div class="b">

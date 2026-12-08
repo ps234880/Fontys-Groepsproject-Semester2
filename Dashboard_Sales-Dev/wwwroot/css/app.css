@@ -192,6 +192,9 @@ h3 { font-size: 13px; font-weight: 600; }
 
 .content { padding: 0 24px 56px; }
 .content.pad { padding-top: 20px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rowf { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.rowf > label { width: 78px; flex: none; }
 
 /* ---------- Knoppen ----------
    De hoofdknop is de pill van de site: blauw, wit vet label, witte cirkel

@@ -36,7 +36,7 @@
             <tr>
               <td><a class="lnk" asp-page="/Deals/Detail" asp-route-id="@item.Deal.Id">@item.Deal.ClientCompanyName</a><div class="s">@item.Deal.Title</div></td>
               <td class="dim">@item.Deal.EmployeeName</td>
-              <td class="dim nowrap">@item.Deal.StatusName@if (item.Deal.WaitingOn != null) {<div class="s">Waiting for @item.Deal.WaitingOn</div>}</td>
+              <td class="dim nowrap">@item.Deal.StatusName@if (item.Deal.WaitingOn != null) {<div class="s" title="Waiting for @item.Deal.WaitingOn">@item.Deal.WaitingOn</div>}</td>
               <td class="c num">@item.Deal.Probability%</td>
               <td class="c num">@item.ModuleCount</td>
               <td class="c num nowrap">@(item.ModuleCount == 0 ? "–" : item.ProductionTimeInWeeks + (item.ProductionTimeInWeeks == 1 ? " week" : " weeks"))</td>
