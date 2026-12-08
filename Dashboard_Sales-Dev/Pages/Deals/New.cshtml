@@ -9,40 +9,43 @@
 @section Crumb {<span class="cur">Sales</span><span class="sep">/</span><a asp-page="/Deals/Index">Deals</a><span class="sep">/</span><span class="cur">New deal</span>}
 
 <form method="post">
-<div class="ph"><div class="r1"><div><h1>New deal</h1><div class="sub">Record the deal as soon as negotiation starts, so development can follow along.</div></div><div style="display:flex;gap:8px"><a class="btn n" asp-page="/Deals/Index">Cancel</a><button type="submit" class="btn">Save deal<span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></button></div></div></div>
+<div class="ph"><div class="r1"><div><h1>New deal</h1><div class="sub">Record the deal as soon as negotiation starts. You can add the details later on the deal page.</div></div></div></div>
 
 <div class="content pad">
   @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
   {
     <div class="banner stop" role="alert">@ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage</div>
   }
-<div class="split even">
+<div class="newdeal">
   <div class="card"><div class="h"><h2>Customer</h2></div><div class="b">
-    <div class="fld"><label asp-for="Input.ExistingClientId">Customer</label>
+    <div class="fld"><label asp-for="Input.ExistingClientId" class="sr-only">Customer</label>
       <select asp-for="Input.ExistingClientId" asp-items="Model.Clients" class="sel in"
-              onchange="document.getElementById('new-client').disabled = this.value !== '0'">
+              onchange="var n=document.getElementById('new-client');var isNew=this.value==='0';n.disabled=!isNew;n.hidden=!isNew">
         <option value="0">New customer</option>
-      </select>
-      <div class="help">Choose an existing customer, or keep "New customer" and fill in the details below. Only the fields with * are required.</div></div>
-    <fieldset id="new-client" class="fields" style="max-width:none;border:0;margin:0;padding:0;min-width:0" disabled="@(Model.Input.ExistingClientId > 0)">
-      <div class="fld"><label asp-for="Input.CompanyName">Company name <span class="req">*</span></label>
-        <input asp-for="Input.CompanyName" class="in" placeholder="e.g. Gemeente Tilburg" required />
-        <span asp-validation-for="Input.CompanyName" class="field-error"></span></div>
+      </select></div>
+    <fieldset id="new-client" class="fields" style="max-width:none;border:0;margin:0;padding:0;min-width:0" disabled="@(Model.Input.ExistingClientId > 0)" hidden="@(Model.Input.ExistingClientId > 0)">
       <div class="cols">
-        <div class="fld"><label asp-for="Input.FirstName">Contact first name <span class="req">*</span></label>
-          <input asp-for="Input.FirstName" class="in" required />
+        <div class="fld"><label asp-for="Input.CompanyName">Company name <span class="req">*</span></label>
+          <input asp-for="Input.CompanyName" class="in" placeholder="e.g. Gemeente Tilburg" required />
+          <span asp-validation-for="Input.CompanyName" class="field-error"></span></div>
+        <div class="fld"><label asp-for="Input.FirstName">Contact person <span class="req">*</span></label>
+          <input asp-for="Input.FirstName" class="in" placeholder="First name" required />
           <span asp-validation-for="Input.FirstName" class="field-error"></span></div>
-        <div class="fld"><label asp-for="Input.LastName">Last name</label>
-          <input asp-for="Input.LastName" class="in" />
-          <span asp-validation-for="Input.LastName" class="field-error"></span></div>
-        <div class="fld"><label asp-for="Input.Email">Email address</label>
-          <input asp-for="Input.Email" type="email" class="in" placeholder="name&#64;customer.nl" />
-          <span asp-validation-for="Input.Email" class="field-error"></span></div>
-        <div class="fld"><label asp-for="Input.PhoneNumber">Phone number</label>
-          <input asp-for="Input.PhoneNumber" class="in" />
-          <span asp-validation-for="Input.PhoneNumber" class="field-error"></span></div>
       </div>
-      <div class="help">This is the primary contact person. After saving, you can add more contact persons on the deal page.</div>
+      <details class="fld" style="margin-bottom:0" @(string.IsNullOrWhiteSpace(Model.Input.LastName) && string.IsNullOrWhiteSpace(Model.Input.Email) && string.IsNullOrWhiteSpace(Model.Input.PhoneNumber) && ViewData.ModelState.ErrorCount == 0 ? null : "open")>
+        <summary class="lnk sm" style="cursor:pointer">More contact details</summary>
+        <div class="cols" style="margin-top:12px">
+          <div class="fld"><label asp-for="Input.LastName">Last name</label>
+            <input asp-for="Input.LastName" class="in" />
+            <span asp-validation-for="Input.LastName" class="field-error"></span></div>
+          <div class="fld"><label asp-for="Input.Email">Email address</label>
+            <input asp-for="Input.Email" type="email" class="in" placeholder="name&#64;customer.nl" />
+            <span asp-validation-for="Input.Email" class="field-error"></span></div>
+          <div class="fld" style="margin-bottom:0"><label asp-for="Input.PhoneNumber">Phone number</label>
+            <input asp-for="Input.PhoneNumber" class="in" />
+            <span asp-validation-for="Input.PhoneNumber" class="field-error"></span></div>
+        </div>
+      </details>
     </fieldset></div></div>
 
   <div class="card"><div class="h"><h2>Deal</h2></div><div class="b">
@@ -51,41 +54,39 @@
         <input asp-for="Input.Title" class="in" placeholder="e.g. Citizen Portal 2027" required />
         <span asp-validation-for="Input.Title" class="field-error"></span></div>
       <div class="fld"><label asp-for="Input.Goals">Goals <span class="req">*</span></label>
-        <textarea asp-for="Input.Goals" class="ta" placeholder="One goal per line" required></textarea>
-        <div class="help">What the customer wants to achieve. Put each goal on its own line.</div>
+        <textarea asp-for="Input.Goals" class="ta" placeholder="What does the customer want to achieve? One goal per line" required></textarea>
         <span asp-validation-for="Input.Goals" class="field-error"></span></div>
-      <details class="fld" @(string.IsNullOrWhiteSpace(Model.Input.UseCases) ? null : "open")>
-        <summary class="lnk sm" style="cursor:pointer">Add use cases (optional)</summary>
-        <label asp-for="Input.UseCases" class="sr-only">Use cases</label>
-        <textarea asp-for="Input.UseCases" class="ta" style="margin-top:8px" placeholder="How will the customer use it?"></textarea></details>
+      <div class="fld" style="margin-bottom:0;max-width:260px"><label asp-for="Input.EstimatedDate">Estimated date <span class="req">*</span></label>
+        <input asp-for="Input.EstimatedDate" type="date" class="in" required />
+        <span asp-validation-for="Input.EstimatedDate" class="field-error"></span></div>
+    </div></div></div>
+
+  <details class="card fold" @(string.IsNullOrWhiteSpace(Model.Input.InScope) && string.IsNullOrWhiteSpace(Model.Input.OutOfScope) && string.IsNullOrWhiteSpace(Model.Input.UseCases) ? null : "open")>
+    <summary class="h"><h2>More details (optional)</h2></summary>
+    <div class="b">
       <div class="cols">
         <div class="fld"><label asp-for="Input.InScope">In scope</label>
-          <textarea asp-for="Input.InScope" class="ta" placeholder="One item per line"></textarea>
-          <div class="help">What will be built, including specific requirements.</div></div>
+          <textarea asp-for="Input.InScope" class="ta" placeholder="One item per line"></textarea></div>
         <div class="fld"><label asp-for="Input.OutOfScope">Out of scope</label>
-          <textarea asp-for="Input.OutOfScope" class="ta" placeholder="One item per line"></textarea>
-          <div class="help">What is explicitly not part of the project.</div></div>
+          <textarea asp-for="Input.OutOfScope" class="ta" placeholder="One item per line"></textarea></div>
       </div>
+      <div class="fld"><label asp-for="Input.UseCases">Use cases</label>
+        <textarea asp-for="Input.UseCases" class="ta" placeholder="How will the customer use it?"></textarea></div>
       <div class="cols">
-        <div class="fld" style="margin-bottom:0"><label asp-for="Input.EstimatedDate">Estimated date <span class="req">*</span></label>
-          <input asp-for="Input.EstimatedDate" type="date" class="in" required />
-          <span asp-validation-for="Input.EstimatedDate" class="field-error"></span></div>
         <div class="fld" style="margin-bottom:0"><label asp-for="Input.OwnerId">Owner</label>
-          <select asp-for="Input.OwnerId" asp-items="Model.Owners" class="sel in">
-            <option value="0">Me</option>
-          </select>
-          <div class="help">You are the owner, unless you choose a colleague.</div>
+          <select asp-for="Input.OwnerId" asp-items="Model.Owners" class="sel in"></select>
           <span asp-validation-for="Input.OwnerId" class="field-error"></span></div>
         <div class="fld" style="margin-bottom:0"><label asp-for="Input.Probability">Probability (%)</label>
           <input asp-for="Input.Probability" type="number" min="0" max="100" step="1" class="in" />
-          <div class="help">How likely is it that the customer signs? From 0 to 100 percent. Starts at 10.</div>
           <span asp-validation-for="Input.Probability" class="field-error"></span></div>
       </div>
-    </div></div></div>
+    </div>
+  </details>
 
-  <div class="f span" style="display:flex;justify-content:flex-end;gap:8px">
+  <div style="display:flex;justify-content:flex-end;gap:8px">
     <a class="btn n" asp-page="/Deals/Index">Cancel</a>
     <button type="submit" class="btn">Save deal<span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></button>
   </div>
-</div></div>
+</div>
+</div>
 </form>

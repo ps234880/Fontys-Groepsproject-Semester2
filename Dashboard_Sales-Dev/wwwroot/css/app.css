@@ -486,3 +486,7 @@ h3 { font-size: 13px; font-weight: 600; }
 .fold[open] > summary::after { content: "Hide"; }
 .fold:not([open]) > summary { border-bottom: 0; }
 @media (max-width: 900px) { .sticky-top { position: static; } }
+
+.newdeal{max-width:720px;display:flex;flex-direction:column;gap:16px}
+.newdeal .card{margin-bottom:0}
+.newdeal [hidden]{display:none}
