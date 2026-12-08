@@ -36,7 +36,7 @@
             <tr>
               <td><a class="lnk" asp-page="/Deals/Detail" asp-route-id="@item.Deal.Id">@item.Deal.ClientCompanyName</a><div class="s">@item.Deal.Title</div></td>
               <td class="dim">@item.Deal.EmployeeName</td>
-              <td class="dim nowrap">@item.Deal.StatusName@if (item.Deal.WaitingOn != null) {<div class="s">Waiting for @item.Deal.WaitingOn</div>}</td>
+              <td class="dim nowrap">@item.Deal.StatusName@if (item.Deal.WaitingOn != null) {<div class="s" title="Waiting for @item.Deal.WaitingOn">@item.Deal.WaitingOn</div>}</td>
               <td class="c num">@item.Deal.Probability%</td>
               <td class="c num">@item.ModuleCount</td>
               <td class="c num nowrap">@(item.ModuleCount == 0 ? "–" : item.ProductionTimeInWeeks + (item.ProductionTimeInWeeks == 1 ? " week" : " weeks"))</td>
@@ -45,7 +45,7 @@
                 @switch (item.Progress)
                 {
                   case DealProgress.NoModules:
-                    <span class="tag stop">No modules yet</span>
+                    <span class="tag idle">No modules yet</span>
                     break;
                   case DealProgress.DateTooEarly:
                     <span class="tag warn">Date too early</span>
@@ -69,7 +69,7 @@
     }
     @foreach (var comment in Model.LatestComments)
     {
-      <div class="msg"><span class="av">@comment.Initials</span><div class="bd">
+      <div class="msg"><div class="bd">
         <div class="hd"><span class="w">@comment.EmployeeName</span><span class="tag @(comment.EmployeeRole == "Development" ? "info" : "idle")">@comment.EmployeeRole</span><span class="t">@comment.CreatedAt.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture)</span></div>
         <p>@comment.Message</p>
         <p style="margin-top:8px"><a class="sm" style="color:var(--accent-text);font-weight:600" asp-page="/Deals/Detail" asp-route-id="@comment.DealId">@comment.CompanyName · @comment.DealTitle</a></p>

@@ -8,9 +8,10 @@
 }
 @section Crumb {<span class="cur">Notifications</span>}
 
-<div class="page"><div class="wrap">
-  <div class="card"><div class="h"><h2>Notifications</h2>
-    <form method="post" asp-page-handler="MarkRead" class="inline-form"><button type="submit" class="lnk sm">Mark all as read</button></form></div>
+<div class="ph"><div class="r1"><div><h1>Notifications</h1><div class="sub">@Model.Notifications.Count(item => !item.IsRead) unread</div></div></div></div>
+<div class="content pad">
+  <div class="card"><div class="h"><h2>Latest</h2>
+    @if (Model.Notifications.Any(item => !item.IsRead)) {<form method="post" asp-page-handler="MarkRead" class="inline-form"><button type="submit" class="lnk sm">Mark all as read</button></form>}</div>
     @if (Model.Notifications.Count == 0)
     {
       <div class="b"><p class="sm dim">Nothing yet. You are notified when someone changes a deal you own or work on.</p></div>
@@ -24,4 +25,4 @@
       </div>
     }
   </div>
-</div></div>
+</div>

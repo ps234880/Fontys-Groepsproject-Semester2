@@ -685,9 +685,9 @@ public class DetailModel : PageModel
         Statuses = _dealService.GetStatuses()
             .Select(status => new SelectListItem(status.Name, status.Id.ToString(), status.Id == Deal.StatusId))
             .ToList();
-        WaitingOnOptions = new List<SelectListItem> { new("Nobody, the deal is not blocked", string.Empty, Deal.WaitingOn == null) };
+        WaitingOnOptions = new List<SelectListItem> { new("Nobody", string.Empty, Deal.WaitingOn == null) };
         WaitingOnOptions.AddRange(DealService.WaitingOnParties
-            .Select(party => new SelectListItem($"Waiting for {party}", party, party == Deal.WaitingOn)));
+            .Select(party => new SelectListItem(party, party, party == Deal.WaitingOn)));
         Owners = _employeeService.GetSalesEmployees()
             .Select(employee => new SelectListItem(employee.FullName, employee.Id.ToString(), employee.Id == Deal.EmployeeId))
             .ToList();

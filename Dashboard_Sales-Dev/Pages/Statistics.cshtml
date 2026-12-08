@@ -9,7 +9,8 @@
 }
 @section Crumb {<span class="cur">Statistics</span>}
 
-<div class="page"><div class="wrap">
+<div class="ph"><div class="r1"><div><h1>Statistics</h1><div class="sub">@Model.Stats.OpenDeals open of @Model.Stats.TotalDeals deals</div></div></div></div>
+<div class="content pad">
   <div class="statgrid">
     <div class="stat"><div class="n">@stats.TotalDeals</div><div class="l">Deals in total</div></div>
     <div class="stat"><div class="n">@stats.OpenDeals</div><div class="l">Open deals</div></div>
@@ -31,4 +32,4 @@
       <div class="statrow"><span>@row.Label</span><span class="track"><span class="fill" style="display:block;width:@row.Percent%"></span></span><span class="dim">@row.Count (@row.Percent%)</span></div>
     }
   </div></div>
-</div></div>
+</div>
