@@ -10,7 +10,6 @@
 @section Crumb {<span class="cur">Sales</span><span class="sep">/</span><span class="cur">Deals</span>}
 
 <div class="ph"><div class="r1"><div><h1>Deals</h1><div class="sub">@Model.Deals.Count @(Model.Deals.Count == 1 ? "deal" : "deals")</div></div><div style="display:flex;gap:8px"><a class="btn" asp-page="/Deals/New"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New deal<span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></a></div></div></div>
-<nav class="tabs"><a class="on" asp-page="/Deals/Index">All deals</a></nav>
 
 <div class="bar2">
   @foreach (var filter in Model.SavedFilters)
@@ -22,7 +21,7 @@
       </form>
     </span>
   }
-  <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <form method="get" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" onchange="this.requestSubmit()">
     <select name="owner" asp-items="Model.OwnerOptions" class="sel in" style="width:auto" aria-label="Owner"></select>
     <select name="stage" asp-items="Model.StageOptions" class="sel in" style="width:auto" aria-label="Stage"></select>
     <label class="sm dim" style="display:flex;gap:6px;align-items:center">Probability at least
@@ -30,7 +29,7 @@
     <label class="sm dim" style="display:flex;gap:6px;align-items:center">Deadline before
       <input name="deadlineBefore" type="date" class="in" style="width:auto" value="@Model.DeadlineBefore?.ToString("yyyy-MM-dd")" aria-label="Estimated date on or before" /></label>
     <input type="hidden" name="sort" value="@Model.Sort" />
-    <button type="submit" class="btn n">Apply</button>
+    <noscript><button type="submit" class="btn n">Apply</button></noscript>
     @if (!Model.CurrentFilter.IsEmpty)
     {
       <a class="btn q" asp-page="/Deals/Index">Clear</a>
@@ -81,7 +80,7 @@
         <tr>
           <td><a class="lnk" asp-page="/Deals/Detail" asp-route-id="@deal.Id">@deal.ClientCompanyName</a><div class="s">@deal.Title</div></td>
           <td class="dim nowrap">@deal.ClientName</td>
-          <td class="nowrap"><span class="tag @(deal.StatusName == "Won" ? "ok" : deal.StatusName == "Lost" ? "stop" : "idle")">@deal.StatusName</span>@if (deal.WaitingOn != null) {<div class="s" title="Waiting for @deal.WaitingOn">@deal.WaitingOn</div>}</td>
+          <td class="nowrap">@if (deal.StatusName == "Won" || deal.StatusName == "Lost") {<span class="tag @(deal.StatusName == "Won" ? "ok" : "stop")">@deal.StatusName</span>} else {<span class="dim">@deal.StatusName</span>}@if (deal.WaitingOn != null) {<div class="s" title="Waiting for @deal.WaitingOn">@deal.WaitingOn</div>}</td>
           <td class="c num">@deal.Probability%</td>
           <td class="nowrap dim">@deal.EstimatedDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</td>
           <td class="dim nowrap">@deal.EmployeeName</td>

@@ -520,3 +520,9 @@ h3 { font-size: 13px; font-weight: 600; }
   .summary { gap: 14px 22px; }
   .rowf { flex-wrap: wrap; }
 }
+
+.btn.dng { color: var(--stop); border-color: color-mix(in srgb, var(--stop) 40%, transparent); }
+.btn.dng:hover { background: var(--stop-bg); }
+.errpage { max-width: 460px; margin: 18vh auto 0; padding: 0 24px; }
+.errpage h1 { font-size: 22px; margin-bottom: 8px; }
+.errpage p { color: var(--fg-2); margin-bottom: 16px; }

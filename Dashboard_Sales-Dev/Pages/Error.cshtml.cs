@@ -10,6 +10,11 @@ public class ErrorModel : PageModel
 {
     public string? RequestId { get; set; }
 
+    [FromRoute]
+    public int? Code { get; set; }
+
+    public bool NotFound => Code == 404;
+
     public bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
 
     public void OnGet()
