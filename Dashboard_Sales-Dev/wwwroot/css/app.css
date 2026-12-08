@@ -471,14 +471,11 @@ h3 { font-size: 13px; font-weight: 600; }
 .summary .v.warn { color: var(--warn); }
 .split.deal .lcol { display: flex; flex-direction: column; min-width: 0; }
 .split.deal { align-items: stretch; }
-.sticky-top { position: sticky; top: 52px; z-index: 2; background: var(--bg); padding-top: 16px; }
-.sticky-top > .card:last-child { margin-bottom: 16px; }
 .fold > summary { cursor: pointer; list-style: none; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary::after { content: "Show"; font-size: 13px; color: var(--fg-3); margin-left: auto; }
 .fold[open] > summary::after { content: "Hide"; }
 .fold:not([open]) > summary { border-bottom: 0; }
-@media (max-width: 900px) { .sticky-top { position: static; } }
 
 .newdeal{max-width:720px;display:flex;flex-direction:column;gap:16px}
 .newdeal .card{margin-bottom:0}
@@ -526,3 +523,5 @@ h3 { font-size: 13px; font-weight: 600; }
 .errpage { max-width: 460px; margin: 18vh auto 0; padding: 0 24px; }
 .errpage h1 { font-size: 22px; margin-bottom: 8px; }
 .errpage p { color: var(--fg-2); margin-bottom: 16px; }
+.split.deal .rcol{display:flex;flex-direction:column;gap:16px}
+.split.deal .rcol > .card{margin-bottom:0}

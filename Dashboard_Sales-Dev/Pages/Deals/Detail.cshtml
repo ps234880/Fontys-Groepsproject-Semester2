@@ -452,8 +452,7 @@
     }
   </div></details>
 
-</div><div>
-  <div class="sticky-top">
+</div><div class="rcol">
   @if (Model.IsDevelopment)
   {
     <div class="card"><div class="h"><h2>Feasibility</h2></div><div class="b">
@@ -521,7 +520,6 @@
     }
   </div></div>
 
-  </div>
   <div class="card"><div class="h"><h2>Comments</h2><span class="sm dim">@Model.Comments.Count @(Model.Comments.Count == 1 ? "comment" : "comments")</span></div>
     @if (Model.Comments.Count == 0)
     {
