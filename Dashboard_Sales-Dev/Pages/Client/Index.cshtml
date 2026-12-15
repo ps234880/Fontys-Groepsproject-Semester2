@@ -10,7 +10,6 @@
 @section Crumb {<span class="cur">Sales</span><span class="sep">/</span><span class="cur">Customers</span>}
 
 <div class="ph"><div class="r1"><div><h1>Customers</h1><div class="sub">@Model.Clients.Count @(Model.Clients.Count == 1 ? "customer" : "customers")</div></div></div></div>
-<nav class="tabs"><a class="on" asp-page="/Client/Index">All customers</a></nav>
 
 <div class="content pad">
     @if (Model.Clients.Count == 0)

@@ -1,0 +1,11 @@
+@page
+@model Dashboard_Sales_Dev.Pages.AccessDeniedModel
+@{
+    ViewData["Title"] = "Not allowed";
+    ViewData["Nav"] = "";
+    Layout = "_AppLayout";
+}
+@section Crumb {<span class="cur">Not allowed</span>}
+
+<div class="ph"><div class="r1"><div><h1>Not allowed for your role</h1><div class="sub">This action belongs to the other team. For example, only Development manages modules and only Sales sets the price and the probability.</div></div></div></div>
+<div class="content pad"><div class="card"><div class="b"><p class="sm"><a class="lnk" href="javascript:history.back()">Go back</a></p></div></div></div>

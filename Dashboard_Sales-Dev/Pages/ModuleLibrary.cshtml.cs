@@ -23,15 +23,22 @@ public class ModuleLibraryModel : PageModel
         Modules = _moduleService.GetAll();
     }
 
+    public bool CanManage => User.IsInRole(EmployeeService.DevelopmentRole);
+
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
+        if (!CanManage)
+        {
+            return Forbid();
+        }
+
         try
         {
             await _moduleService.DeleteModuleAsync(id);
         }
         catch (ModuleInUseException)
         {
-            ErrorMessage = "This module cannot be deleted, because it is still linked to a deal or an order.";
+            ErrorMessage = "This module cannot be deleted, because it is still linked to a deal.";
             Modules = _moduleService.GetAll();
 
             return Page();

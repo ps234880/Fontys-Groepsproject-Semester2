@@ -40,8 +40,7 @@
     </div></div></div>
 
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
-    <button type="submit" class="btn n" asp-page-handler="Delete" asp-route-id="@Model.Client.Id" formnovalidate
-            style="background:#dc2626;border-color:#dc2626;color:#fff"
+    <button type="submit" class="btn n dng" asp-page-handler="Delete" asp-route-id="@Model.Client.Id" formnovalidate
             onclick="return confirm('Are you sure you want to delete this customer? This cannot be undone.')">Delete</button>
     <div style="display:flex;gap:8px">
       <a class="btn n" asp-page="/Client/Index">Cancel</a>
