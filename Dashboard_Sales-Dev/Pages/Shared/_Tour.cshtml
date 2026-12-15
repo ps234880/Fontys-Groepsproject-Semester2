@@ -1,6 +1,0 @@
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
-@if (Configuration.GetValue<bool>("GuidedTour:Enabled"))
-{
-<link rel="stylesheet" href="~/css/tour.css" asp-append-version="true">
-<script src="~/js/tour.js" asp-append-version="true" data-feedback="@Configuration["GuidedTour:FeedbackUrl"]" data-idle="@Configuration.GetValue("GuidedTour:IdleSeconds", 180)" data-lang="@Configuration["GuidedTour:Language"]" data-auto="@(Configuration.GetValue<bool>("GuidedTour:AutoPlay") ? "true" : "false")"></script>
-}
